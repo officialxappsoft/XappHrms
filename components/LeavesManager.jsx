@@ -10,6 +10,7 @@ export default function LeavesManager({ currentUser }) {
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
 
+  const isOwner = currentUser?.role === 'owner';
   const canViewAll = hasAnyPermission(currentUser, ['leaves.view_all', 'leaves.approve']);
   const canApprove = hasPermission(currentUser, 'leaves.approve');
   const [scope, setScope] = useState(canViewAll ? 'all' : 'mine');
@@ -97,6 +98,16 @@ export default function LeavesManager({ currentUser }) {
     [leaves]
   );
 
+  const approvedCount = useMemo(
+    () => leaves.filter((l) => l.status === 'approved').length,
+    [leaves]
+  );
+
+  const rejectedCount = useMemo(
+    () => leaves.filter((l) => l.status === 'rejected').length,
+    [leaves]
+  );
+
   const balance = currentUser?.leaveBalance || { annual: 12, sick: 6, casual: 6 };
 
   return (
@@ -104,9 +115,13 @@ export default function LeavesManager({ currentUser }) {
       <div className="page-head">
         <div>
           <h1>Leave Management</h1>
-          <div className="note">Apply for leave, track approval status, and manage team leave requests.</div>
+          <div className="note">
+            {isOwner
+              ? 'Review, approve, or reject employee leave requests and manage team leave records.'
+              : 'Apply for leave, track approval status, and manage team leave requests.'}
+          </div>
         </div>
-        {canViewAll && (
+        {canViewAll && !isOwner && (
           <div className="row">
             <button className={'tab' + (scope === 'all' ? ' on' : '')} onClick={() => setScope('all')}>
               All Team Requests
@@ -121,102 +136,125 @@ export default function LeavesManager({ currentUser }) {
       {err && <div className="warn">{err}</div>}
       {ok && <div className="success-box">{ok}</div>}
 
-      {/* Leave Balances */}
-      <div className="grid kpis">
-        <div className="card kpi">
-          <b style={{ color: '#2563eb' }}>{balance.annual ?? 12}</b>
-          <span>Annual Leave Balance</span>
-        </div>
-        <div className="card kpi">
-          <b style={{ color: '#0891b2' }}>{balance.casual ?? 6}</b>
-          <span>Casual Leave Balance</span>
-        </div>
-        <div className="card kpi">
-          <b style={{ color: '#7c3aed' }}>{balance.sick ?? 6}</b>
-          <span>Sick Leave Balance</span>
-        </div>
-        <div className="card kpi">
-          <b style={{ color: '#d97706' }}>{pendingApprovals.length}</b>
-          <span>Pending Requests</span>
-        </div>
-      </div>
-
-      {/* Apply for Leave Form */}
-      <form className="card" onSubmit={submitLeave}>
-        <h2>Apply for Leave</h2>
-        <div className="form-grid" style={{ marginBottom: 12 }}>
-          <div>
-            <label className="field-label">Leave Type</label>
-            <select
-              className="full"
-              value={form.leaveType}
-              onChange={(e) => setForm({ ...form, leaveType: e.target.value })}
-            >
-              {LEAVE_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t} Leave
-                </option>
-              ))}
-            </select>
+      {/* Leave Balances / Owner Team Summary */}
+      {isOwner ? (
+        <div className="grid kpis">
+          <div className="card kpi">
+            <b style={{ color: '#d97706' }}>{pendingApprovals.length}</b>
+            <span>Pending Requests</span>
           </div>
-
-          <div>
-            <label className="field-label">Start Date</label>
-            <input
-              type="date"
-              className="full"
-              required
-              value={form.startDate}
-              onChange={(e) => {
-                const start = e.target.value;
-                setForm({ ...form, startDate: start, endDate: form.endDate < start ? start : form.endDate });
-              }}
-            />
+          <div className="card kpi">
+            <b style={{ color: '#16a34a' }}>{approvedCount}</b>
+            <span>Approved Leaves</span>
           </div>
-
-          <div>
-            <label className="field-label">End Date</label>
-            <input
-              type="date"
-              className="full"
-              required
-              min={form.startDate}
-              value={form.endDate}
-              onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-            />
+          <div className="card kpi">
+            <b style={{ color: '#dc2626' }}>{rejectedCount}</b>
+            <span>Rejected Leaves</span>
           </div>
+          <div className="card kpi">
+            <b style={{ color: '#2563eb' }}>{leaves.length}</b>
+            <span>Total Requests</span>
+          </div>
+        </div>
+      ) : (
+        <div className="grid kpis">
+          <div className="card kpi">
+            <b style={{ color: '#2563eb' }}>{balance.annual ?? 12}</b>
+            <span>Annual Leave Balance</span>
+          </div>
+          <div className="card kpi">
+            <b style={{ color: '#0891b2' }}>{balance.casual ?? 6}</b>
+            <span>Casual Leave Balance</span>
+          </div>
+          <div className="card kpi">
+            <b style={{ color: '#7c3aed' }}>{balance.sick ?? 6}</b>
+            <span>Sick Leave Balance</span>
+          </div>
+          <div className="card kpi">
+            <b style={{ color: '#d97706' }}>{pendingApprovals.length}</b>
+            <span>Pending Requests</span>
+          </div>
+        </div>
+      )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', paddingBottom: 8 }}>
+      {/* Apply for Leave Form (hidden for Owner) */}
+      {!isOwner && (
+        <form className="card" onSubmit={submitLeave}>
+          <h2>Apply for Leave</h2>
+          <div className="form-grid" style={{ marginBottom: 12 }}>
+            <div>
+              <label className="field-label">Leave Type</label>
+              <select
+                className="full"
+                value={form.leaveType}
+                onChange={(e) => setForm({ ...form, leaveType: e.target.value })}
+              >
+                {LEAVE_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t} Leave
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="field-label">Start Date</label>
               <input
-                type="checkbox"
-                checked={form.isHalfDay}
-                onChange={(e) => setForm({ ...form, isHalfDay: e.target.checked })}
+                type="date"
+                className="full"
+                required
+                value={form.startDate}
+                onChange={(e) => {
+                  const start = e.target.value;
+                  setForm({ ...form, startDate: start, endDate: form.endDate < start ? start : form.endDate });
+                }}
               />
-              <span style={{ fontSize: 13.5, fontWeight: 500 }}>
-                Half-day leave ({estimatedDays} {estimatedDays === 1 ? 'day' : 'days'})
-              </span>
-            </label>
+            </div>
+
+            <div>
+              <label className="field-label">End Date</label>
+              <input
+                type="date"
+                className="full"
+                required
+                min={form.startDate}
+                value={form.endDate}
+                onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', paddingBottom: 8 }}>
+                <input
+                  type="checkbox"
+                  checked={form.isHalfDay}
+                  onChange={(e) => setForm({ ...form, isHalfDay: e.target.checked })}
+                />
+                <span style={{ fontSize: 13.5, fontWeight: 500 }}>
+                  Half-day leave ({estimatedDays} {estimatedDays === 1 ? 'day' : 'days'})
+                </span>
+              </label>
+            </div>
           </div>
-        </div>
 
-        <div style={{ marginBottom: 12 }}>
-          <label className="field-label">Reason *</label>
-          <textarea
-            rows={2}
-            className="full"
-            required
-            placeholder="Reason for leave request..."
-            value={form.reason}
-            onChange={(e) => setForm({ ...form, reason: e.target.value })}
-          />
-        </div>
+          <div style={{ marginBottom: 12 }}>
+            <label className="field-label">Reason *</label>
+            <textarea
+              rows={2}
+              className="full"
+              required
+              placeholder="Reason for leave request..."
+              value={form.reason}
+              onChange={(e) => setForm({ ...form, reason: e.target.value })}
+            />
+          </div>
 
-        <button className="btn" type="submit">
-          <CalendarPlus size={16} />
-          Submit Leave Request ({estimatedDays} {estimatedDays === 1 ? 'day' : 'days'})
-        </button>
-      </form>
+          <button className="btn" type="submit">
+            <CalendarPlus size={16} />
+            Submit Leave Request ({estimatedDays} {estimatedDays === 1 ? 'day' : 'days'})
+          </button>
+        </form>
+      )}
 
       {/* Leave History & Approval Queue */}
       <div className="card">

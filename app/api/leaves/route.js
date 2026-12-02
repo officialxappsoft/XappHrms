@@ -38,6 +38,13 @@ export const GET = protect(async (req, { user }) => {
 
 export const POST = protect(
   async (req, { user }) => {
+    if (user.role === 'owner') {
+      return NextResponse.json(
+        { message: 'Owners manage team leaves and do not apply for leave.' },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const leaveType = LEAVE_TYPES.includes(body.leaveType) ? body.leaveType : 'Casual';
     const startDate = String(body.startDate || '').trim();

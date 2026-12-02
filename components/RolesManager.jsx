@@ -208,7 +208,7 @@ export default function RolesManager() {
             <select
               value={selectedUserId}
               onChange={(e) => setSelectedUserId(e.target.value)}
-              style={{ minWidth: 280 }}
+              style={{ flex: 1, minWidth: 200, maxWidth: 360 }}
             >
               {(data?.employees || []).map((u) => (
                 <option key={u.id} value={u.id}>

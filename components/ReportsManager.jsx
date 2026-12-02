@@ -85,7 +85,7 @@ export default function ReportsManager({ currentUser }) {
           </div>
 
           {canExportAny && (
-            <div style={{ minWidth: 280 }}>
+            <div style={{ flex: 1, minWidth: 220, maxWidth: '100%' }}>
               <label className="field-label">Report Scope</label>
               <select
                 className="full"

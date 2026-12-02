@@ -2,19 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  ResponsiveContainer,
-  Legend,
-} from 'recharts';
-import {
   Users,
-  Building2,
-  Home,
   CalendarOff,
   CheckCircle2,
   Clock,
@@ -139,7 +127,7 @@ export default function Dashboard({ currentUser }) {
         <div>
           <h1>Xappsoft Company Dashboard</h1>
           <div className="note">
-            Live overview of employee activity, daily reports, assigned task progress, leaves, attendance, and monthly performance.
+            Live overview of employee activity, daily reports, assigned task progress, leaves, and monthly performance.
           </div>
         </div>
         <div className="row">
@@ -220,83 +208,6 @@ export default function Dashboard({ currentUser }) {
               <span>
                 Pending Leaves ({data.leavesSummary.onLeaveTodayCount} on leave today)
               </span>
-            </div>
-          </div>
-
-          {/* Charts + Today Attendance & Work Locations */}
-          <div className="grid two">
-            <div className="card">
-              <h2>Daily Work Trend</h2>
-              <div style={{ width: '100%', height: 240 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.dailyReports.trend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#64748b' }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748b' }} />
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="total" name="Logged" fill="#93c5fd" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="done" name="Completed" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <h2 style={{ margin: 0 }}>Today&apos;s Attendance &amp; Work Locations</h2>
-                <button className="btn-secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setShowDirectoryModal(true)}>
-                  Directory ({data.attendanceToday.list.length})
-                </button>
-              </div>
-
-              <div className="row" style={{ marginBottom: 12 }}>
-                <span className="tag-office"><Building2 size={12} /> Office: {data.attendanceToday.officeCount}</span>
-                <span className="tag-wfh"><Home size={12} /> WFH: {data.attendanceToday.wfhCount}</span>
-                <span className="badge" style={{ color: '#b45309', background: '#fffbeb', borderColor: '#fde68a' }}>
-                  On Leave: {data.attendanceToday.onLeaveCount}
-                </span>
-                <span className="badge" style={{ color: '#475569', background: '#f1f5f9', borderColor: '#cbd5e1' }}>
-                  Not Reported: {data.attendanceToday.notReportedCount}
-                </span>
-              </div>
-
-              <div style={{ maxHeight: 195, overflowY: 'auto' }}>
-                {data.attendanceToday.list.map((emp) => (
-                  <div
-                    key={emp.id}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '7px 0',
-                      borderTop: '1px solid var(--bd)',
-                      fontSize: 13,
-                    }}
-                  >
-                    <div>
-                      <strong>{emp.name}</strong>{' '}
-                      <span className="note" style={{ fontSize: 11.5 }}>{emp.department || emp.role}</span>
-                    </div>
-                    {emp.locationStatus === 'office' && (
-                      <span className="tag-office"><Building2 size={11} /> Office ({emp.todayTasksCount})</span>
-                    )}
-                    {emp.locationStatus === 'wfh' && (
-                      <span className="tag-wfh"><Home size={11} /> WFH ({emp.todayTasksCount})</span>
-                    )}
-                    {emp.locationStatus === 'on_leave' && (
-                      <span className="badge" style={{ color: '#b45309', background: '#fffbeb', borderColor: '#fde68a' }}>
-                        On Leave
-                      </span>
-                    )}
-                    {emp.locationStatus === 'not_reported' && (
-                      <span className="badge" style={{ color: '#64748b', background: '#f1f5f9', borderColor: '#cbd5e1' }}>
-                        Pending
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
 

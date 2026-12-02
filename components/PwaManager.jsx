@@ -38,8 +38,22 @@ export default function PwaManager({ children, showBanner = true }) {
       }
     } catch {}
 
+    if (typeof window !== 'undefined' && 'caches' in window) {
+      caches
+        .keys()
+        .then((keys) =>
+          keys
+            .filter((k) => k === 'teamday-pwa-v1')
+            .forEach((k) => caches.delete(k))
+        )
+        .catch(() => {});
+    }
+
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/' })
+        .then((reg) => reg.update().catch(() => {}))
+        .catch(() => {});
     }
 
     function onBeforeInstallPrompt(e) {

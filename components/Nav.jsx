@@ -44,13 +44,27 @@ export default function Nav({ user }) {
           />
           <div>
             <div className="brand-title">Xappsoft TeamDay</div>
-            <div className="brand-sub">
-              {new Date().toLocaleDateString(undefined, {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              })}
+            <div className="brand-sub" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span suppressHydrationWarning>
+                {new Date().toLocaleDateString(undefined, {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+              </span>
+              <span
+                className="badge mobile-role-pill"
+                style={{
+                  color: roleMeta.color,
+                  background: roleMeta.bg,
+                  borderColor: roleMeta.border,
+                  padding: '0 6px',
+                  fontSize: 10,
+                }}
+              >
+                {roleMeta.label}
+              </span>
             </div>
           </div>
         </div>
@@ -63,10 +77,12 @@ export default function Nav({ user }) {
             </Link>
           )}
 
-          <Link href="/day" className={cls('/day')}>
-            <ClipboardCheck size={15} />
-            Daily Work
-          </Link>
+          {user?.role !== 'owner' && (
+            <Link href="/day" className={cls('/day')}>
+              <ClipboardCheck size={15} />
+              Daily Work
+            </Link>
+          )}
 
           <Link href="/tasks" className={cls('/tasks')}>
             <CheckSquare size={15} />
@@ -98,10 +114,10 @@ export default function Nav({ user }) {
           </Link>
         </nav>
 
-        <div className="row" style={{ gap: 8 }}>
-          <div style={{ textAlign: 'right', lineHeight: 1.25 }}>
+        <div className="row topbar-actions" style={{ gap: 8 }}>
+          <div className="topbar-user">
             <div style={{ fontSize: 13, fontWeight: 600 }}>{user?.name}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--mut)', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
+            <div className="topbar-user-meta">
               {user?.employeeId && <span>{user.employeeId}</span>}
               <span
                 className="badge"
@@ -137,7 +153,7 @@ export default function Nav({ user }) {
 
           <button className="ghost" onClick={logout} title="Sign out">
             <LogOut size={15} />
-            Logout
+            <span className="logout-label">Logout</span>
           </button>
         </div>
       </div>

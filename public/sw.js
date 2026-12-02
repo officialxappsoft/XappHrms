@@ -1,4 +1,4 @@
-const CACHE_NAME = 'teamday-pwa-v1';
+const CACHE_NAME = 'teamday-pwa-v2';
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
@@ -32,6 +32,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/_next/')) return;
 
   // Navigation requests: network first, fallback to offline page
   if (request.mode === 'navigate') {
@@ -44,8 +45,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static immutable Next assets and app icons: cache first
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+  // App icons & manifest: cache-first with network fallback
+  if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
