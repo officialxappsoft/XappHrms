@@ -1,0 +1,146 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  LayoutDashboard,
+  ClipboardCheck,
+  CheckSquare,
+  CalendarOff,
+  Users,
+  ShieldCheck,
+  FileBarChart2,
+  KeyRound,
+  LogOut,
+  Download,
+} from 'lucide-react';
+import { api } from '@/lib/shared';
+import { hasAnyPermission, hasPermission, ROLE_META } from '@/lib/permissions';
+import { usePwaInstall } from '@/components/PwaManager';
+
+export default function Nav({ user }) {
+  const path = usePathname();
+  const router = useRouter();
+  const { canInstall, promptInstall } = usePwaInstall();
+  const cls = (p) => 'tab' + (path === p ? ' on' : '');
+
+  const roleMeta = ROLE_META[user?.role] || ROLE_META.employee;
+
+  async function logout() {
+    await api('/auth/logout', { method: 'POST' });
+    router.push('/login');
+    router.refresh();
+  }
+
+  return (
+    <header className="topbar">
+      <div className="topbar-inner">
+        <div className="brand">
+          <img
+            src="/icons/icon-192.png"
+            alt="Xappsoft TeamDay"
+            width={36}
+            height={36}
+            style={{ borderRadius: 10, boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)' }}
+          />
+          <div>
+            <div className="brand-title">Xappsoft TeamDay</div>
+            <div className="brand-sub">
+              {new Date().toLocaleDateString(undefined, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </div>
+          </div>
+        </div>
+
+        <nav className="nav-links" aria-label="Primary Navigation">
+          {hasPermission(user, 'dashboard.view') && (
+            <Link href="/dashboard" className={cls('/dashboard')}>
+              <LayoutDashboard size={15} />
+              Dashboard
+            </Link>
+          )}
+
+          <Link href="/day" className={cls('/day')}>
+            <ClipboardCheck size={15} />
+            Daily Work
+          </Link>
+
+          <Link href="/tasks" className={cls('/tasks')}>
+            <CheckSquare size={15} />
+            Tasks
+          </Link>
+
+          <Link href="/leaves" className={cls('/leaves')}>
+            <CalendarOff size={15} />
+            Leaves
+          </Link>
+
+          {hasAnyPermission(user, ['employees.view', 'employees.manage']) && (
+            <Link href="/employees" className={cls('/employees')}>
+              <Users size={15} />
+              Employees
+            </Link>
+          )}
+
+          {hasPermission(user, 'roles.manage') && (
+            <Link href="/roles" className={cls('/roles')}>
+              <ShieldCheck size={15} />
+              Roles
+            </Link>
+          )}
+
+          <Link href="/reports" className={cls('/reports')}>
+            <FileBarChart2 size={15} />
+            Reports
+          </Link>
+        </nav>
+
+        <div className="row" style={{ gap: 8 }}>
+          <div style={{ textAlign: 'right', lineHeight: 1.25 }}>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>{user?.name}</div>
+            <div style={{ fontSize: 11.5, color: 'var(--mut)', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
+              {user?.employeeId && <span>{user.employeeId}</span>}
+              <span
+                className="badge"
+                style={{
+                  color: roleMeta.color,
+                  background: roleMeta.bg,
+                  borderColor: roleMeta.border,
+                  padding: '0 7px',
+                  fontSize: 10.5,
+                }}
+              >
+                {roleMeta.label}
+              </span>
+            </div>
+          </div>
+
+          {canInstall && (
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ padding: '6px 10px', fontSize: 12.5 }}
+              onClick={promptInstall}
+              title="Install TeamDay app"
+            >
+              <Download size={14} />
+              Install
+            </button>
+          )}
+
+          <Link href="/change-password" className="ghost" title="Change password">
+            <KeyRound size={15} />
+          </Link>
+
+          <button className="ghost" onClick={logout} title="Sign out">
+            <LogOut size={15} />
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
