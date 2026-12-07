@@ -278,7 +278,6 @@ export default function EmployeesManager({ currentUser }) {
 
           <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
             <option value="all">All Roles</option>
-            <option value="owner">Owner</option>
             <option value="admin">Admin</option>
             <option value="manager">Manager</option>
             <option value="employee">Employee</option>

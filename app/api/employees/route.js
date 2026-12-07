@@ -16,7 +16,9 @@ export const GET = protect(
     const { searchParams } = new URL(req.url);
     const activeOnly = searchParams.get('activeOnly') === 'true';
 
-    const query = activeOnly ? { isActive: { $ne: false } } : {};
+    const query = activeOnly
+      ? { role: { $ne: 'owner' }, isActive: { $ne: false } }
+      : { role: { $ne: 'owner' } };
     const users = await User.find(query).select('-password').sort({ isActive: -1, name: 1 }).lean();
     const roleConfigMap = await getRoleConfigMap();
 

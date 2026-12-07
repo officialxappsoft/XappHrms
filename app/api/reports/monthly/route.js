@@ -224,7 +224,9 @@ export const GET = protect(async (req, { user }) => {
   const todayStr = today();
   const scope = requestedUserId ? 'employee' : 'company';
 
-  const userFilter = requestedUserId ? { _id: requestedUserId } : {};
+  const userFilter = requestedUserId
+    ? { _id: requestedUserId, role: { $ne: 'owner' } }
+    : { role: { $ne: 'owner' } };
   const employees = await User.find(userFilter)
     .select('name email employeeId role department designation isActive')
     .sort('name')

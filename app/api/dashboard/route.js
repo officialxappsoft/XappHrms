@@ -19,8 +19,13 @@ export const GET = protect(
 
     const { start: monthStart, end: monthEnd } = getMonthRange(month);
 
+    const allUsers = await User.find({ role: { $ne: 'owner' } })
+      .select('name email employeeId role department designation isActive lastLoginAt')
+      .sort('name')
+      .lean();
+    const empIds = allUsers.map((u) => u._id);
+
     const [
-      allUsers,
       dailyTasksRange,
       dailyTasksToday,
       dailyTasksMonth,
@@ -29,25 +34,25 @@ export const GET = protect(
       approvedLeavesToday,
       approvedLeavesMonth,
     ] = await Promise.all([
-      User.find().select('name email employeeId role department designation isActive lastLoginAt').sort('name').lean(),
-      Task.find(fromDate ? { date: { $gte: fromDate } } : {})
+      Task.find(fromDate ? { user: { $in: empIds }, date: { $gte: fromDate } } : { user: { $in: empIds } })
         .populate('user', 'name email employeeId role department designation')
         .sort({ date: -1, createdAt: -1 })
         .lean(),
-      Task.find({ date: todayStr })
+      Task.find({ user: { $in: empIds }, date: todayStr })
         .populate('user', 'name email employeeId role department')
         .lean(),
-      Task.find({ date: { $gte: monthStart, $lte: monthEnd } }).lean(),
+      Task.find({ user: { $in: empIds }, date: { $gte: monthStart, $lte: monthEnd } }).lean(),
       AssignedTask.find()
         .populate('assignedTo', 'name email employeeId role department')
         .populate('assignedBy', 'name email role')
         .sort({ deadline: 1, createdAt: -1 })
         .lean(),
-      LeaveRequest.find({ status: 'pending' })
+      LeaveRequest.find({ user: { $in: empIds }, status: 'pending' })
         .populate('user', 'name email employeeId role department')
         .sort({ startDate: 1, createdAt: -1 })
         .lean(),
       LeaveRequest.find({
+        user: { $in: empIds },
         status: 'approved',
         startDate: { $lte: todayStr },
         endDate: { $gte: todayStr },
@@ -55,6 +60,7 @@ export const GET = protect(
         .populate('user', 'name email employeeId role department')
         .lean(),
       LeaveRequest.find({
+        user: { $in: empIds },
         status: 'approved',
         startDate: { $lte: monthEnd },
         endDate: { $gte: monthStart },
@@ -119,7 +125,7 @@ export const GET = protect(
     const trendStart = daysAgo(trendDays - 1);
     const trendSource =
       range === 'today'
-        ? await Task.find({ date: { $gte: trendStart } }).lean()
+        ? await Task.find({ user: { $in: empIds }, date: { $gte: trendStart } }).lean()
         : dailyTasksRange.filter((t) => t.date >= trendStart);
 
     const trendMap = {};

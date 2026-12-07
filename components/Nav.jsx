@@ -4,7 +4,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   ClipboardCheck,
-  CheckSquare,
   CalendarOff,
   Users,
   ShieldCheck,
@@ -83,11 +82,6 @@ export default function Nav({ user }) {
               Daily Work
             </Link>
           )}
-
-          <Link href="/tasks" className={cls('/tasks')}>
-            <CheckSquare size={15} />
-            Tasks
-          </Link>
 
           <Link href="/leaves" className={cls('/leaves')}>
             <CalendarOff size={15} />

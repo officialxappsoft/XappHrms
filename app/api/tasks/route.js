@@ -45,6 +45,12 @@ export const GET = protect(async (req, { user }) => {
 
 // POST /api/tasks -> create new daily work entry for current user
 export const POST = protect(async (req, { user }) => {
+  if (user.role === 'owner') {
+    return NextResponse.json(
+      { message: 'Owners do not submit employee daily work logs.' },
+      { status: 403 }
+    );
+  }
   const body = await req.json();
   const title = String(body.title || '').trim();
   const date = body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : today();

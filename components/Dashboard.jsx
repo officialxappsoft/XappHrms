@@ -17,8 +17,6 @@ import {
   STATUS,
   STATUS_COLOR,
   CAT_COLOR,
-  ASSIGNED_STATUS_META,
-  TASK_PRIORITY_META,
   formatTime,
   formatDateHeading,
 } from '@/lib/shared';
@@ -127,7 +125,7 @@ export default function Dashboard({ currentUser }) {
         <div>
           <h1>Xappsoft Company Dashboard</h1>
           <div className="note">
-            Live overview of employee activity, daily reports, assigned task progress, leaves, and monthly performance.
+            Live overview of employee activity, daily reports, leaves, and monthly performance.
           </div>
         </div>
         <div className="row">
@@ -188,18 +186,6 @@ export default function Dashboard({ currentUser }) {
 
             <div className="card kpi">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <b>
-                  {data.taskProgress.summary.completed}/{data.taskProgress.summary.total}
-                </b>
-                <span className="note" style={{ fontWeight: 700, color: data.taskProgress.summary.overdue ? '#dc2626' : '#16a34a' }}>
-                  {data.taskProgress.summary.overdue} overdue
-                </span>
-              </div>
-              <span>Assigned Tasks Completed</span>
-            </div>
-
-            <div className="card kpi">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <b style={{ color: data.leavesSummary.pendingCount ? '#d97706' : '#0f172a' }}>
                   {data.leavesSummary.pendingCount}
                 </b>
@@ -211,97 +197,55 @@ export default function Dashboard({ currentUser }) {
             </div>
           </div>
 
-          {/* Pending Leave Approvals + Assigned Task Progress */}
-          <div className="grid two">
-            <div className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <h2 style={{ margin: 0 }}>Pending Leave Requests ({data.leavesSummary.pendingCount})</h2>
-                <Link href="/leaves" style={{ color: 'var(--pri)', fontSize: 13, fontWeight: 600 }}>
-                  All leaves ↗
-                </Link>
-              </div>
-              {!data.leavesSummary.pendingList.length ? (
-                <div className="empty">No pending leave requests.</div>
-              ) : (
-                data.leavesSummary.pendingList.map((l) => {
-                  const isMine = String(l.user?._id || l.user) === String(currentUser?.id);
-                  const canAct = canApproveLeaves && (!isMine || currentUser?.role === 'owner');
-                  return (
-                    <div className="task" key={l._id}>
-                      <div className="tt">
-                        <div style={{ fontWeight: 600 }}>
-                          {l.user?.name || 'Employee'}{' '}
-                          <span className="note" style={{ fontWeight: 400 }}>
-                            · {l.leaveType} ({l.totalDays}d)
-                          </span>
-                        </div>
-                        <div className="note" style={{ fontSize: 12 }}>
-                          {l.startDate} → {l.endDate} · {l.reason}
-                        </div>
-                      </div>
-                      {canAct && (
-                        <div className="row" style={{ gap: 5 }}>
-                          <button
-                            className="btn-success"
-                            style={{ padding: '4px 8px', fontSize: 12 }}
-                            onClick={() => quickLeaveAction(l._id, 'approve')}
-                          >
-                            <Check size={13} />
-                          </button>
-                          <button
-                            className="btn-danger"
-                            style={{ padding: '4px 8px', fontSize: 12 }}
-                            onClick={() => quickLeaveAction(l._id, 'reject')}
-                          >
-                            <X size={13} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
+          {/* Pending Leave Approvals */}
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h2 style={{ margin: 0 }}>Pending Leave Requests ({data.leavesSummary.pendingCount})</h2>
+              <Link href="/leaves" style={{ color: 'var(--pri)', fontSize: 13, fontWeight: 600 }}>
+                All leaves ↗
+              </Link>
             </div>
-
-            <div className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <h2 style={{ margin: 0 }}>
-                  Assigned Task Progress ({data.taskProgress.summary.avgProgress}% avg)
-                </h2>
-                <Link href="/tasks" style={{ color: 'var(--pri)', fontSize: 13, fontWeight: 600 }}>
-                  Manage tasks ↗
-                </Link>
-              </div>
-              {!data.taskProgress.recentTasks.length ? (
-                <div className="empty">No assigned tasks created yet.</div>
-              ) : (
-                data.taskProgress.recentTasks.slice(0, 6).map((t) => {
-                  const sMeta = ASSIGNED_STATUS_META[t.status] || ASSIGNED_STATUS_META.todo;
-                  const pMeta = TASK_PRIORITY_META[t.priority] || TASK_PRIORITY_META.medium;
-                  const isOverdue = t.status !== 'completed' && t.deadline < data.today;
-                  return (
-                    <div className="task" key={t._id}>
-                      <span className="badge" style={{ color: pMeta.color, background: pMeta.bg, borderColor: pMeta.border }}>
-                        {pMeta.label}
-                      </span>
-                      <div className="tt">
-                        <div style={{ fontWeight: 600 }}>{t.title}</div>
-                        <div className="note" style={{ fontSize: 12 }}>
-                          {t.assignedTo?.name} · Due{' '}
-                          <span style={{ color: isOverdue ? '#dc2626' : 'inherit', fontWeight: isOverdue ? 700 : 400 }}>
-                            {t.deadline}
-                          </span>{' '}
-                          · {t.progress || 0}%
-                        </div>
+            {!data.leavesSummary.pendingList.length ? (
+              <div className="empty">No pending leave requests.</div>
+            ) : (
+              data.leavesSummary.pendingList.map((l) => {
+                const isMine = String(l.user?._id || l.user) === String(currentUser?.id);
+                const canAct = canApproveLeaves && (!isMine || currentUser?.role === 'owner');
+                return (
+                  <div className="task" key={l._id}>
+                    <div className="tt">
+                      <div style={{ fontWeight: 600 }}>
+                        {l.user?.name || 'Employee'}{' '}
+                        <span className="note" style={{ fontWeight: 400 }}>
+                          · {l.leaveType} ({l.totalDays}d)
+                        </span>
                       </div>
-                      <span className="badge" style={{ color: sMeta.color, background: sMeta.bg, borderColor: sMeta.border }}>
-                        {sMeta.label}
-                      </span>
+                      <div className="note" style={{ fontSize: 12 }}>
+                        {l.startDate} → {l.endDate} · {l.reason}
+                      </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
+                    {canAct && (
+                      <div className="row" style={{ gap: 5 }}>
+                        <button
+                          className="btn-success"
+                          style={{ padding: '4px 8px', fontSize: 12 }}
+                          onClick={() => quickLeaveAction(l._id, 'approve')}
+                        >
+                          <Check size={13} />
+                        </button>
+                        <button
+                          className="btn-danger"
+                          style={{ padding: '4px 8px', fontSize: 12 }}
+                          onClick={() => quickLeaveAction(l._id, 'reject')}
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
 
           {/* Daily Work Reports by Employee */}
@@ -374,7 +318,6 @@ export default function Dashboard({ currentUser }) {
                     <th>Daily Tasks</th>
                     <th>Completion</th>
                     <th>Hours</th>
-                    <th>Assigned Tasks</th>
                     <th>Leaves Approved</th>
                   </tr>
                 </thead>
@@ -390,12 +333,6 @@ export default function Dashboard({ currentUser }) {
                       <td>{p.dailyLogsDone}/{p.dailyLogsTotal}</td>
                       <td><strong>{p.dailyCompletionRate}%</strong></td>
                       <td>{p.hoursLogged}h</td>
-                      <td>
-                        {p.assignedCompleted}/{p.assignedTotal}
-                        {p.assignedOverdue > 0 && (
-                          <span style={{ color: '#dc2626', fontSize: 12 }}> ({p.assignedOverdue} overdue)</span>
-                        )}
-                      </td>
                       <td>{p.leaveDaysApproved}d</td>
                     </tr>
                   ))}
@@ -488,7 +425,7 @@ export default function Dashboard({ currentUser }) {
                           {t.workMode === 'wfh' ? 'WFH' : 'Office'}
                         </span>
                         <div className="tt">
-                          <div style={{ fontWeight: 600 }}>{t.title}</div>
+                          <div style={{ fontWeight: 600, whiteSpace: 'pre-wrap' }}>{t.title}</div>
                           {t.notes && <div className="note" style={{ fontSize: 12.5 }}>{t.notes}</div>}
                           <div className="note" style={{ fontSize: 11.5 }}>
                             Submitted: {formatTime(t.createdAt) || t.date}

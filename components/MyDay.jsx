@@ -5,7 +5,6 @@ import { CheckCircle2, Clock, Home, Building2, Plus, Trash2, AlertTriangle } fro
 import {
   api,
   today,
-  CATEGORIES,
   STATUS,
   CAT_COLOR,
   ASSIGNED_STATUS_META,
@@ -25,13 +24,8 @@ export default function MyDay() {
   const [form, setForm] = useState({
     date: today(),
     title: '',
-    category: 'Development',
-    workMode: 'office',
     hours: '',
-    status: 'done',
-    assignedTask: '',
-    notes: '',
-    blockers: '',
+    status: '',
   });
 
   async function loadAll(days) {
@@ -65,18 +59,13 @@ export default function MyDay() {
         method: 'POST',
         body: {
           title: form.title.trim(),
-          category: form.category,
-          workMode: form.workMode,
           hours: form.hours ? Number(form.hours) : 0,
           status: form.status,
-          assignedTask: form.assignedTask || null,
-          notes: form.notes.trim(),
-          blockers: form.blockers.trim(),
           date: form.date || today(),
         },
       });
       setTasks([newTask, ...tasks]);
-      setForm({ ...form, title: '', hours: '', notes: '', blockers: '', assignedTask: '' });
+      setForm({ ...form, title: '', hours: '', status: '' });
       setOk('Daily work report entry submitted.');
     } catch (ex) {
       setErr(ex.message);
@@ -215,102 +204,53 @@ export default function MyDay() {
           </div>
         </div>
 
-        <div className="row" style={{ marginBottom: 10 }}>
-          <input
-            className="t"
+        <div style={{ marginBottom: 12 }}>
+          <textarea
+            className="full"
+            rows={6}
             placeholder="Describe what you worked on or delivered..."
-            maxLength={200}
+            maxLength={5000}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
+            style={{ minHeight: 150, resize: 'vertical' }}
             required
           />
-
-          <select
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-            title="Category"
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={form.workMode}
-            onChange={(e) => setForm({ ...form, workMode: e.target.value })}
-            title="Work location"
-          >
-            <option value="office">Office</option>
-            <option value="wfh">Work From Home (WFH)</option>
-          </select>
-
-          <select
-            value={form.status}
-            onChange={(e) => setForm({ ...form, status: e.target.value })}
-            title="Work status"
-          >
-            {Object.entries(STATUS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-
-          <input
-            type="number"
-            min="0"
-            max="24"
-            step="0.5"
-            placeholder="Hrs"
-            value={form.hours}
-            onChange={(e) => setForm({ ...form, hours: e.target.value })}
-            style={{ width: 82 }}
-            title="Hours spent"
-          />
         </div>
 
-        <div className="form-grid" style={{ marginBottom: 12 }}>
-          <div>
-            <label className="field-label">Link Assigned Task (Optional)</label>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <div className="row">
             <select
-              className="full"
-              value={form.assignedTask}
-              onChange={(e) => setForm({ ...form, assignedTask: e.target.value })}
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+              title="Remark"
+              required
             >
-              <option value="">-- General / Unlinked Daily Work --</option>
-              {assignedTasks.map((at) => (
-                <option key={at._id} value={at._id}>
-                  [{at.priority.toUpperCase()}] {at.title} (Due {at.deadline})
-                </option>
-              ))}
+              <option value="" disabled hidden>
+                Remark
+              </option>
+              <option value="in_progress">In Progress</option>
+              <option value="planned">Planned</option>
+              <option value="done">Done</option>
             </select>
-          </div>
-          <div>
-            <label className="field-label">Details / Deliverables (Optional)</label>
-            <input
-              className="full"
-              placeholder="PR links, completed milestones, summary..."
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="field-label">Blockers / Support Needed (Optional)</label>
-            <input
-              className="full"
-              placeholder="Any blockers or dependencies..."
-              value={form.blockers}
-              onChange={(e) => setForm({ ...form, blockers: e.target.value })}
-            />
-          </div>
-        </div>
 
-        <button className="btn" type="submit">
-          <Plus size={16} />
-          Submit Daily Work Entry
-        </button>
+            <input
+              type="number"
+              min="0"
+              max="24"
+              step="0.5"
+              placeholder="Hrs"
+              value={form.hours}
+              onChange={(e) => setForm({ ...form, hours: e.target.value })}
+              style={{ width: 82 }}
+              title="Hours spent"
+            />
+          </div>
+
+          <button className="btn" type="submit">
+            <Plus size={16} />
+            Submit Daily Work Entry
+          </button>
+        </div>
       </form>
 
       {/* My Open Assigned Tasks Quick Strip */}
@@ -401,7 +341,7 @@ export default function MyDay() {
                   </span>
 
                   <div className="tt">
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{t.title}</div>
+                    <div style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'pre-wrap' }}>{t.title}</div>
                     {t.assignedTask && (
                       <div style={{ fontSize: 12, color: '#2563eb', marginTop: 2 }}>
                         Linked Task: {t.assignedTask.title}
