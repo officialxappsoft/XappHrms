@@ -3,6 +3,8 @@ import { AssignedTask, LeaveRequest, Task, User } from '@/lib/models';
 import { protect } from '@/lib/auth';
 import { currentMonth, daysAgo, getMonthRange, today } from '@/lib/shared';
 
+export const dynamic = 'force-dynamic';
+
 export const GET = protect(
   async (req) => {
     const { searchParams } = new URL(req.url);

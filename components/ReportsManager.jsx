@@ -14,6 +14,7 @@ export default function ReportsManager({ currentUser }) {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
+  const [previewImage, setPreviewImage] = useState('');
 
   useEffect(() => {
     if (canExportAny) {
@@ -208,6 +209,7 @@ export default function ReportsManager({ currentUser }) {
                         <th>Date</th>
                         <th>Employee</th>
                         <th>Work Title</th>
+                        <th>Picture</th>
                         <th>Mode</th>
                         <th>Status</th>
                       </tr>
@@ -217,7 +219,28 @@ export default function ReportsManager({ currentUser }) {
                         <tr key={d.id}>
                           <td style={{ whiteSpace: 'nowrap' }}>{d.date}</td>
                           <td>{d.employeeName}</td>
-                          <td>{d.title}</td>
+                          <td style={{ whiteSpace: 'pre-wrap' }}>{d.title}</td>
+                          <td>
+                            {d.image ? (
+                              <img
+                                src={d.image}
+                                alt="Work upload"
+                                onClick={() => setPreviewImage(d.image)}
+                                style={{
+                                  width: 48,
+                                  height: 36,
+                                  objectFit: 'cover',
+                                  borderRadius: 6,
+                                  border: '1px solid var(--bd)',
+                                  cursor: 'pointer',
+                                  display: 'block',
+                                }}
+                                title="Click to view full picture"
+                              />
+                            ) : (
+                              '—'
+                            )}
+                          </td>
                           <td>{d.workMode}</td>
                           <td>{d.status}</td>
                         </tr>
@@ -263,6 +286,34 @@ export default function ReportsManager({ currentUser }) {
             </div>
           </div>
         </>
+      )}
+
+      {previewImage && (
+        <div
+          className="modal-overlay"
+          style={{ zIndex: 1100 }}
+          onClick={() => setPreviewImage('')}
+        >
+          <div
+            className="modal-box"
+            style={{ maxWidth: 860, width: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>Uploaded Picture</h3>
+              <button className="modal-close" onClick={() => setPreviewImage('')}>
+                ✕
+              </button>
+            </div>
+            <div className="modal-body" style={{ textAlign: 'center', padding: 14 }}>
+              <img
+                src={previewImage}
+                alt="Uploaded work picture"
+                style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: 8 }}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

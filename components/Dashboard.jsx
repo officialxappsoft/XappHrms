@@ -9,6 +9,7 @@ import {
   Check,
   X,
   FileBarChart2,
+  Image as ImageIcon,
 } from 'lucide-react';
 import {
   api,
@@ -32,6 +33,7 @@ export default function Dashboard({ currentUser }) {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [showDirectoryModal, setShowDirectoryModal] = useState(false);
   const [empSearch, setEmpSearch] = useState('');
+  const [previewImage, setPreviewImage] = useState('');
 
   const canApproveLeaves = hasPermission(currentUser, 'leaves.approve');
 
@@ -80,11 +82,17 @@ export default function Dashboard({ currentUser }) {
         done: 0,
         wfhCount: 0,
         officeCount: 0,
+        photoCount: 0,
+        images: [],
         list: [],
       });
       if (e[t.status] !== undefined) e[t.status]++;
       if (t.workMode === 'wfh') e.wfhCount++;
       else e.officeCount++;
+      if (t.image) {
+        e.photoCount++;
+        e.images.push({ id: t._id, src: t.image, title: t.title });
+      }
       e.list.push(t);
     }
     return Object.values(byEmp).sort((a, b) => b.list.length - a.list.length);
@@ -290,8 +298,51 @@ export default function Dashboard({ currentUser }) {
                       <div style={{ background: '#e2e8f0', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                         <div style={{ background: '#16a34a', width: `${pct}%`, height: '100%' }} />
                       </div>
-                      <div style={{ marginTop: 8, fontSize: 12, color: 'var(--pri)', fontWeight: 600 }}>
-                        {total} entries · Inspect ↗
+                      {e.images.length > 0 && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: 6,
+                            marginTop: 10,
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                          }}
+                        >
+                          {e.images.slice(0, 3).map((img) => (
+                            <img
+                              key={img.id}
+                              src={img.src}
+                              alt={img.title || 'Uploaded picture'}
+                              onClick={(ev) => {
+                                ev.stopPropagation();
+                                setPreviewImage(img.src);
+                              }}
+                              style={{
+                                width: 58,
+                                height: 46,
+                                objectFit: 'cover',
+                                borderRadius: 6,
+                                border: '1px solid var(--bd)',
+                                cursor: 'pointer',
+                              }}
+                              title="Click to view full picture"
+                            />
+                          ))}
+                          {e.images.length > 3 && (
+                            <span className="note" style={{ fontSize: 11.5, fontWeight: 600 }}>
+                              +{e.images.length - 3} more
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div style={{ marginTop: 8, fontSize: 12, color: 'var(--pri)', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span>{total} entries · Inspect ↗</span>
+                        {e.photoCount > 0 && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#0369a1' }}>
+                            <ImageIcon size={13} />
+                            {e.photoCount} {e.photoCount === 1 ? 'pic' : 'pics'}
+                          </span>
+                        )}
                       </div>
                     </div>
                   );
@@ -426,6 +477,26 @@ export default function Dashboard({ currentUser }) {
                         </span>
                         <div className="tt">
                           <div style={{ fontWeight: 600, whiteSpace: 'pre-wrap' }}>{t.title}</div>
+                          {t.image && (
+                            <div style={{ marginTop: 8 }}>
+                              <img
+                                src={t.image}
+                                alt="Work upload"
+                                onClick={() => setPreviewImage(t.image)}
+                                style={{
+                                  maxWidth: '100%',
+                                  maxHeight: 220,
+                                  borderRadius: 8,
+                                  border: '1px solid var(--bd)',
+                                  objectFit: 'contain',
+                                  cursor: 'pointer',
+                                  display: 'block',
+                                  background: '#f8fafc',
+                                }}
+                                title="Click to view full picture"
+                              />
+                            </div>
+                          )}
                           {t.notes && <div className="note" style={{ fontSize: 12.5 }}>{t.notes}</div>}
                           <div className="note" style={{ fontSize: 11.5 }}>
                             Submitted: {formatTime(t.createdAt) || t.date}
@@ -440,6 +511,35 @@ export default function Dashboard({ currentUser }) {
                   </div>
                 ))
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full-Size Picture Preview Modal */}
+      {previewImage && (
+        <div
+          className="modal-overlay"
+          style={{ zIndex: 1100 }}
+          onClick={() => setPreviewImage('')}
+        >
+          <div
+            className="modal-box"
+            style={{ maxWidth: 860, width: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>Uploaded Picture</h3>
+              <button className="modal-close" onClick={() => setPreviewImage('')}>
+                ✕
+              </button>
+            </div>
+            <div className="modal-body" style={{ textAlign: 'center', padding: 14 }}>
+              <img
+                src={previewImage}
+                alt="Uploaded work picture"
+                style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: 8 }}
+              />
             </div>
           </div>
         </div>

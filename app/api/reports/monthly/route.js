@@ -330,6 +330,7 @@ export const GET = protect(async (req, { user }) => {
         hours: Number(t.hours) || 0,
         status: t.status,
         notes: t.notes || '',
+        image: t.image || '',
       };
     }),
     assignedTasks: assignedTasks.map((a) => ({

@@ -4,6 +4,8 @@ import { protect } from '@/lib/auth';
 import { hasAnyPermission } from '@/lib/permissions';
 import { daysAgo, getMonthRange, today } from '@/lib/shared';
 
+export const dynamic = 'force-dynamic';
+
 // GET /api/tasks?date=YYYY-MM-DD OR ?days=7 OR ?month=YYYY-MM OR ?from=YYYY-MM-DD
 export const GET = protect(async (req, { user }) => {
   const url = new URL(req.url);
@@ -57,9 +59,25 @@ export const POST = protect(async (req, { user }) => {
   const workMode = body.workMode === 'wfh' ? 'wfh' : 'office';
   const status = ['planned', 'in_progress', 'done'].includes(body.status) ? body.status : 'planned';
   const hours = Math.min(24, Math.max(0, Number(body.hours) || 0));
+  const image = typeof body.image === 'string' ? body.image.trim() : '';
 
   if (!title) {
     return NextResponse.json({ message: 'Work summary / title is required.' }, { status: 400 });
+  }
+
+  if (image) {
+    if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(image)) {
+      return NextResponse.json(
+        { message: 'Invalid image format. Please select a PNG, JPG, WEBP, or GIF picture.' },
+        { status: 400 }
+      );
+    }
+    if (image.length > 4_000_000) {
+      return NextResponse.json(
+        { message: 'Uploaded picture is too large. Please choose a smaller image.' },
+        { status: 400 }
+      );
+    }
   }
 
   let assignedTaskId = null;
@@ -87,12 +105,21 @@ export const POST = protect(async (req, { user }) => {
     blockers: String(body.blockers || '').trim(),
     hours,
     status,
+    image,
     assignedTask: assignedTaskId,
   });
+
+  if (image && !task.image) {
+    await Task.collection.updateOne({ _id: task._id }, { $set: { image } });
+  }
 
   const populated = await Task.findById(task._id)
     .populate('assignedTask', 'title priority status deadline')
     .lean();
+
+  if (image && populated && !populated.image) {
+    populated.image = image;
+  }
 
   return NextResponse.json(populated, { status: 201 });
 });

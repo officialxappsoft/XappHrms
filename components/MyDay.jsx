@@ -1,7 +1,7 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Clock, Home, Building2, Plus, Trash2, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, Clock, Home, Building2, Plus, Trash2, AlertTriangle, ImagePlus, X } from 'lucide-react';
 import {
   api,
   today,
@@ -20,12 +20,16 @@ export default function MyDay() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
+  const [imageProcessing, setImageProcessing] = useState(false);
+  const [previewImage, setPreviewImage] = useState('');
+  const fileInputRef = useRef(null);
 
   const [form, setForm] = useState({
     date: today(),
     title: '',
     hours: '',
     status: '',
+    image: '',
   });
 
   async function loadAll(days) {
@@ -49,6 +53,87 @@ export default function MyDay() {
     loadAll(daysRange);
   }, [daysRange]);
 
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Failed to read selected picture.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function prepareImageUpload(file) {
+    const rawDataUrl = await readFileAsDataUrl(file);
+    const isStandardType = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(rawDataUrl);
+    if (file.type === 'image/gif' && rawDataUrl.length <= 2_500_000) {
+      return rawDataUrl;
+    }
+
+    return new Promise((resolve) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const maxDim = 1280;
+        let { width, height } = img;
+        if (isStandardType && width <= maxDim && height <= maxDim && rawDataUrl.length <= 450_000) {
+          resolve(rawDataUrl);
+          return;
+        }
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        if (!isStandardType) {
+          resolve(compressed);
+        } else {
+          resolve(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+        }
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
+    });
+  }
+
+  async function handleImagePick(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type && !file.type.startsWith('image/')) {
+      setErr('Please select a valid image file from your gallery.');
+      e.target.value = '';
+      return;
+    }
+    setErr('');
+    setImageProcessing(true);
+    try {
+      const dataUrl = await prepareImageUpload(file);
+      if (dataUrl.length > 3_800_000) {
+        setErr('Selected picture is too large. Please pick a smaller image.');
+        e.target.value = '';
+        return;
+      }
+      setForm((prev) => ({ ...prev, image: dataUrl }));
+    } catch (ex) {
+      setErr(ex.message || 'Could not load selected picture.');
+    } finally {
+      setImageProcessing(false);
+    }
+  }
+
+  function clearSelectedImage() {
+    setForm((prev) => ({ ...prev, image: '' }));
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
   async function add(e) {
     e.preventDefault();
     if (!form.title.trim()) return;
@@ -61,11 +146,13 @@ export default function MyDay() {
           title: form.title.trim(),
           hours: form.hours ? Number(form.hours) : 0,
           status: form.status,
+          image: form.image || '',
           date: form.date || today(),
         },
       });
       setTasks([newTask, ...tasks]);
-      setForm({ ...form, title: '', hours: '', status: '' });
+      setForm({ ...form, title: '', hours: '', status: '', image: '' });
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setOk('Daily work report entry submitted.');
     } catch (ex) {
       setErr(ex.message);
@@ -244,13 +331,69 @@ export default function MyDay() {
               style={{ width: 82 }}
               title="Hours spent"
             />
+
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 12px',
+                border: '1px solid var(--bd-strong)',
+                borderRadius: 8,
+                background: form.image ? 'var(--pri-soft)' : '#ffffff',
+                borderColor: form.image ? 'var(--pri)' : 'var(--bd-strong)',
+                color: form.image ? 'var(--pri)' : 'var(--tx-soft)',
+                cursor: 'pointer',
+                fontSize: 13.5,
+                fontWeight: 500,
+              }}
+              title="Upload picture from gallery"
+            >
+              <ImagePlus size={15} />
+              <span>{imageProcessing ? 'Processing...' : form.image ? 'Change Picture' : 'Upload Picture'}</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImagePick}
+                style={{ display: 'none' }}
+              />
+            </label>
           </div>
 
-          <button className="btn" type="submit">
+          <button className="btn" type="submit" disabled={imageProcessing}>
             <Plus size={16} />
             Submit Daily Work Entry
           </button>
         </div>
+
+        {form.image && (
+          <div style={{ marginTop: 10, display: 'inline-flex', alignItems: 'flex-start', gap: 8 }}>
+            <img
+              src={form.image}
+              alt="Selected preview"
+              onClick={() => setPreviewImage(form.image)}
+              style={{
+                width: 92,
+                height: 72,
+                objectFit: 'cover',
+                borderRadius: 8,
+                border: '1px solid var(--bd)',
+                cursor: 'pointer',
+              }}
+              title="Click to preview"
+            />
+            <button
+              type="button"
+              className="ghost"
+              onClick={clearSelectedImage}
+              title="Remove picture"
+              style={{ padding: 4, color: '#dc2626' }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
       </form>
 
       {/* My Open Assigned Tasks Quick Strip */}
@@ -342,6 +485,25 @@ export default function MyDay() {
 
                   <div className="tt">
                     <div style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'pre-wrap' }}>{t.title}</div>
+                    {t.image && (
+                      <div style={{ marginTop: 6 }}>
+                        <img
+                          src={t.image}
+                          alt="Uploaded work picture"
+                          onClick={() => setPreviewImage(t.image)}
+                          style={{
+                            maxWidth: 160,
+                            maxHeight: 110,
+                            borderRadius: 8,
+                            border: '1px solid var(--bd)',
+                            objectFit: 'cover',
+                            cursor: 'pointer',
+                            display: 'block',
+                          }}
+                          title="Click to enlarge"
+                        />
+                      </div>
+                    )}
                     {t.assignedTask && (
                       <div style={{ fontSize: 12, color: '#2563eb', marginTop: 2 }}>
                         Linked Task: {t.assignedTask.title}
@@ -390,6 +552,34 @@ export default function MyDay() {
             </div>
           ))}
       </div>
+
+      {previewImage && (
+        <div
+          className="modal-overlay"
+          style={{ zIndex: 1100 }}
+          onClick={() => setPreviewImage('')}
+        >
+          <div
+            className="modal-box"
+            style={{ maxWidth: 860, width: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>Uploaded Picture</h3>
+              <button className="modal-close" onClick={() => setPreviewImage('')}>
+                ✕
+              </button>
+            </div>
+            <div className="modal-body" style={{ textAlign: 'center', padding: 14 }}>
+              <img
+                src={previewImage}
+                alt="Uploaded work picture"
+                style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: 8 }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
