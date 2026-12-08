@@ -10,6 +10,7 @@ import {
   formatDateTime,
 } from '@/lib/shared';
 import { hasAnyPermission, hasPermission } from '@/lib/permissions';
+import { toast } from '@/lib/toast';
 
 export default function TasksManager({ currentUser }) {
   const [tasks, setTasks] = useState([]);
@@ -93,8 +94,10 @@ export default function TasksManager({ currentUser }) {
         estimatedHours: '',
       });
       setOk(`Task "${created.title}" assigned successfully.`);
+      toast.success(`Task "${created.title}" assigned successfully.`, 'Task Assigned');
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 
@@ -122,8 +125,10 @@ export default function TasksManager({ currentUser }) {
       setSelectedTask(updated);
       setProgressNote('');
       setOk('Task progress updated.');
+      toast.success('Task progress updated.', 'Progress Saved');
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 
@@ -133,8 +138,10 @@ export default function TasksManager({ currentUser }) {
       await api(`/assigned-tasks/${taskId}`, { method: 'DELETE' });
       setTasks(tasks.filter((x) => x._id !== taskId));
       if (selectedTask?._id === taskId) setSelectedTask(null);
+      toast.info('Assigned task deleted.');
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 

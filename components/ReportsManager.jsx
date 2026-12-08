@@ -5,6 +5,7 @@ import { api, currentMonth } from '@/lib/shared';
 import { hasPermission } from '@/lib/permissions';
 import { exportMonthlyPdf } from '@/lib/reportExport';
 import { normalizeTaskDocument } from '@/lib/documents';
+import { toast } from '@/lib/toast';
 import DocumentAttachment from '@/components/DocumentAttachment';
 import DocumentPreviewModal from '@/components/DocumentPreviewModal';
 
@@ -44,6 +45,7 @@ export default function ReportsManager({ currentUser }) {
     const qs = new URLSearchParams({ month, format });
     if (selectedUserId) qs.set('userId', selectedUserId);
     else if (!canExportAny && currentUser?.id) qs.set('userId', currentUser.id);
+    toast.success(`Downloading ${format.toUpperCase()} report...`, 'Export Started');
     window.location.href = `/api/reports/monthly?${qs.toString()}`;
   }
 
@@ -59,7 +61,13 @@ export default function ReportsManager({ currentUser }) {
 
         {report && (
           <div className="row">
-            <button className="btn" onClick={() => exportMonthlyPdf(report)}>
+            <button
+              className="btn"
+              onClick={() => {
+                exportMonthlyPdf(report);
+                toast.success('Monthly PDF report downloaded.', 'Export Ready');
+              }}
+            >
               <FileText size={16} />
               Download PDF
             </button>

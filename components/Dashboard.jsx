@@ -23,6 +23,7 @@ import {
 } from '@/lib/shared';
 import { hasPermission } from '@/lib/permissions';
 import { normalizeTaskDocument } from '@/lib/documents';
+import { toast } from '@/lib/toast';
 import DocumentAttachment from '@/components/DocumentAttachment';
 import DocumentPreviewModal from '@/components/DocumentPreviewModal';
 
@@ -63,9 +64,11 @@ export default function Dashboard({ currentUser }) {
         method: 'PATCH',
         body: { action },
       });
+      toast.success(`Leave request ${action === 'approve' ? 'approved' : 'rejected'}.`);
       await loadDashboard();
     } catch (e) {
       setErr(e.message);
+      toast.error(e.message);
     }
   }
 

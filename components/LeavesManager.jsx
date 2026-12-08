@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, Check, X, Ban } from 'lucide-react';
 import { api, calcLeaveDays, formatDateTime, LEAVE_STATUS_META, LEAVE_TYPES, today } from '@/lib/shared';
 import { hasAnyPermission, hasPermission } from '@/lib/permissions';
+import { toast } from '@/lib/toast';
 
 export default function LeavesManager({ currentUser }) {
   const [leaves, setLeaves] = useState([]);
@@ -67,8 +68,10 @@ export default function LeavesManager({ currentUser }) {
         reason: '',
       });
       setOk('Leave request submitted and pending approval.');
+      toast.success('Leave request submitted and pending approval.', 'Leave Requested');
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message, 'Submit Failed');
     }
   }
 
@@ -83,9 +86,12 @@ export default function LeavesManager({ currentUser }) {
       setLeaves(leaves.map((l) => (l._id === id ? updated : l)));
       setReviewModal(null);
       setReviewNote('');
-      setOk(`Leave request ${action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'cancelled'}.`);
+      const msg = `Leave request ${action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'cancelled'}.`;
+      setOk(msg);
+      toast.success(msg);
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 

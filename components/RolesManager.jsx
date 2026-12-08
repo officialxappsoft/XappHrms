@@ -3,6 +3,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { ShieldCheck, Save, UserCheck } from 'lucide-react';
 import { api } from '@/lib/shared';
 import { ROLE_META } from '@/lib/permissions';
+import { toast } from '@/lib/toast';
 
 export default function RolesManager() {
   const [data, setData] = useState(null);
@@ -59,10 +60,13 @@ export default function RolesManager() {
           permissions: data.rolePermissions[role],
         },
       });
-      setOk(`Saved permissions for ${ROLE_META[role]?.label || role} role.`);
+      const msg = `Saved permissions for ${ROLE_META[role]?.label || role} role.`;
+      setOk(msg);
+      toast.success(msg, 'Permissions Saved');
       await load();
     } catch (e) {
       setErr(e.message);
+      toast.error(e.message);
     }
   }
 
@@ -95,9 +99,12 @@ export default function RolesManager() {
         ...data,
         employees: data.employees.map((u) => (u.id === selectedUser.id ? res.employee : u)),
       });
-      setOk(`Updated custom permission override for ${selectedUser.name}.`);
+      const msg = `Updated custom permission override for ${selectedUser.name}.`;
+      setOk(msg);
+      toast.success(msg, 'Override Saved');
     } catch (e) {
       setErr(e.message);
+      toast.error(e.message);
     }
   }
 

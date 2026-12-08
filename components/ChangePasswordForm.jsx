@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { KeyRound, ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/shared';
 import { hasPermission } from '@/lib/permissions';
+import { toast } from '@/lib/toast';
 
 export default function ChangePasswordForm({ user }) {
   const router = useRouter();
@@ -35,6 +36,7 @@ export default function ChangePasswordForm({ user }) {
         body: { currentPassword, newPassword },
       });
       setOk('Password updated successfully! Redirecting...');
+      toast.success('Password updated successfully!', 'Security Updated');
       const nextUser = res.user;
       setTimeout(() => {
         if (hasPermission(nextUser, 'dashboard.view')) router.push('/dashboard');
@@ -43,6 +45,7 @@ export default function ChangePasswordForm({ user }) {
       }, 600);
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
       setLoading(false);
     }
   }

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { UserPlus, KeyRound, Edit3, Ban, CheckCircle2, Copy, Check, Search } from 'lucide-react';
 import { api, formatDateTime, today } from '@/lib/shared';
 import { hasPermission, ROLE_META } from '@/lib/permissions';
+import { toast } from '@/lib/toast';
 
 export default function EmployeesManager({ currentUser }) {
   const [employees, setEmployees] = useState([]);
@@ -110,8 +111,10 @@ export default function EmployeesManager({ currentUser }) {
         title: `Account Created for ${res.employee.name}`,
         ...res.credentials,
       });
+      toast.success(`Employee account created for ${res.employee.name}.`, 'Employee Added');
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 
@@ -157,8 +160,10 @@ export default function EmployeesManager({ currentUser }) {
       });
       setEmployees(employees.map((x) => (x.id === editingEmp.id ? res.employee : x)));
       setEditingEmp(null);
+      toast.success(`Profile updated for ${res.employee.name}.`, 'Changes Saved');
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 
@@ -176,8 +181,10 @@ export default function EmployeesManager({ currentUser }) {
         title: `Temporary Password Reset for ${emp.name}`,
         ...res.credentials,
       });
+      toast.success(`Temporary password reset for ${emp.name}.`);
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 
@@ -192,8 +199,10 @@ export default function EmployeesManager({ currentUser }) {
         body: { isActive: nextState },
       });
       setEmployees(employees.map((x) => (x.id === emp.id ? res.employee : x)));
+      toast.success(`${emp.name}'s account ${nextState ? 'enabled' : 'disabled'}.`);
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 
@@ -202,6 +211,7 @@ export default function EmployeesManager({ currentUser }) {
     const text = `Xappsoft TeamDay Login Credentials\nLogin ID: ${credentialsPopup.loginId}\nEmail: ${credentialsPopup.email}\nTemporary Password: ${credentialsPopup.temporaryPassword}\nNote: Please change your password after your first login.`;
     navigator.clipboard?.writeText(text);
     setCopied(true);
+    toast.success('Login credentials copied to clipboard.');
     setTimeout(() => setCopied(false), 2000);
   }
 

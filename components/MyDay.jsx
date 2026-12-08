@@ -13,6 +13,7 @@ import {
   formatDateHeading,
 } from '@/lib/shared';
 import { normalizeTaskDocument, prepareDocumentUpload } from '@/lib/documents';
+import { toast } from '@/lib/toast';
 import DocumentAttachment from '@/components/DocumentAttachment';
 import DocumentPreviewModal from '@/components/DocumentPreviewModal';
 
@@ -24,6 +25,9 @@ export default function MyDay() {
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const [docProcessing, setDocProcessing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedPulse, setSubmittedPulse] = useState(false);
+  const [justAddedId, setJustAddedId] = useState('');
   const [previewDoc, setPreviewDoc] = useState(null);
   const fileInputRef = useRef(null);
 
@@ -64,8 +68,11 @@ export default function MyDay() {
     try {
       const doc = await prepareDocumentUpload(file);
       setForm((prev) => ({ ...prev, document: doc }));
+      toast.info(`Attached "${doc.name}"`, 'Document Ready');
     } catch (ex) {
-      setErr(ex.message || 'Could not load selected document.');
+      const msg = ex.message || 'Could not load selected document.';
+      setErr(msg);
+      toast.error(msg, 'Attachment Error');
       e.target.value = '';
     } finally {
       setDocProcessing(false);
@@ -79,9 +86,10 @@ export default function MyDay() {
 
   async function add(e) {
     e.preventDefault();
-    if (!form.title.trim()) return;
+    if (!form.title.trim() || submitting) return;
     setErr('');
     setOk('');
+    setSubmitting(true);
     try {
       const newTask = await api('/tasks', {
         method: 'POST',
@@ -97,8 +105,16 @@ export default function MyDay() {
       setForm({ ...form, title: '', hours: '', status: '', document: null });
       if (fileInputRef.current) fileInputRef.current.value = '';
       setOk('Daily work report entry submitted.');
+      toast.success('Daily work report submitted successfully!', 'Work Log Saved');
+      setSubmittedPulse(true);
+      setJustAddedId(newTask._id || '');
+      setTimeout(() => setSubmittedPulse(false), 1800);
+      setTimeout(() => setJustAddedId(''), 1600);
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message, 'Submit Failed');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -109,8 +125,10 @@ export default function MyDay() {
         body: { status },
       });
       setTasks(tasks.map((x) => (x._id === id ? updated : x)));
+      toast.success(`Status changed to ${STATUS[status] || status}.`);
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 
@@ -124,8 +142,10 @@ export default function MyDay() {
         },
       });
       setAssignedTasks(assignedTasks.map((t) => (t._id === taskId ? updated : t)));
+      toast.success('Assigned task status updated.');
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 
@@ -134,8 +154,10 @@ export default function MyDay() {
     try {
       await api(`/tasks/${id}`, { method: 'DELETE' });
       setTasks(tasks.filter((x) => x._id !== id));
+      toast.info('Daily work log entry deleted.');
     } catch (ex) {
       setErr(ex.message);
+      toast.error(ex.message);
     }
   }
 
@@ -303,9 +325,22 @@ export default function MyDay() {
             </label>
           </div>
 
-          <button className="btn" type="submit" disabled={docProcessing}>
-            <Plus size={16} />
-            Submit Daily Work Entry
+          <button
+            className={`btn${submittedPulse ? ' btn-submitted' : ''}`}
+            type="submit"
+            disabled={docProcessing || submitting}
+          >
+            {submittedPulse ? (
+              <>
+                <CheckCircle2 size={16} />
+                Submitted!
+              </>
+            ) : (
+              <>
+                <Plus size={16} />
+                {submitting ? 'Submitting...' : 'Submit Daily Work Entry'}
+              </>
+            )}
           </button>
         </div>
 
@@ -409,7 +444,7 @@ export default function MyDay() {
               {dayTasks.map((t) => {
                 const taskDoc = normalizeTaskDocument(t);
                 return (
-                <div className="task" key={t._id}>
+                <div className={`task${justAddedId === t._id ? ' task-just-added' : ''}`} key={t._id}>
                   <span className="pill" style={{ background: CAT_COLOR[t.category] || '#64748b' }}>
                     {t.category}
                   </span>

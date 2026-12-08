@@ -450,6 +450,7 @@ input.t {
   border-radius: 8px;
   font-size: 13.5px;
   margin-bottom: 12px;
+  animation: bannerPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .success-box {
@@ -460,6 +461,7 @@ input.t {
   border-radius: 8px;
   font-size: 13.5px;
   margin-bottom: 12px;
+  animation: bannerPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .info-box {
@@ -947,4 +949,218 @@ table.data-table tr:hover td {
 .pwa-banner-close:hover {
   color: #ffffff;
   background: rgba(255, 255, 255, 0.1);
+}
+
+/* Toast Notifications & Submit Feedback Effects */
+@keyframes bannerPop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(18px, -10px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(20px, -6px, 0) scale(0.96);
+  }
+}
+
+@keyframes toastProgress {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes toastIconPop {
+  0% {
+    transform: scale(0.5);
+  }
+  65% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes submitFlash {
+  0% {
+    background-color: #dcfce7;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+.task-just-added {
+  border-radius: 10px;
+  animation: submitFlash 1.5s ease-out;
+}
+
+.btn-submitted {
+  background: #16a34a !important;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+}
+
+.toast-stack {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2500;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(370px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  overflow: hidden;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 13px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--bd);
+  box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.06);
+  animation: toastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.toast-leaving {
+  animation: toastOut 0.2s ease-in forwards;
+}
+
+.toast-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  animation: toastIconPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toast-success {
+  border-color: #86efac;
+  background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+}
+.toast-success .toast-icon {
+  background: #dcfce7;
+  color: #16a34a;
+}
+.toast-success .toast-progress {
+  background: #16a34a;
+}
+
+.toast-error {
+  border-color: #fca5a5;
+  background: linear-gradient(135deg, #ffffff 0%, #fef2f2 100%);
+}
+.toast-error .toast-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.toast-error .toast-progress {
+  background: #dc2626;
+}
+
+.toast-info {
+  border-color: #bfdbfe;
+  background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+}
+.toast-info .toast-icon {
+  background: #dbeafe;
+  color: #2563eb;
+}
+.toast-info .toast-progress {
+  background: #2563eb;
+}
+
+.toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tx);
+  line-height: 1.25;
+  margin-bottom: 2px;
+}
+
+.toast-msg {
+  font-size: 12.5px;
+  color: var(--tx-soft);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.toast-close {
+  background: transparent;
+  border: 0;
+  color: var(--mut);
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toast-close:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--tx);
+}
+
+.toast-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  transform-origin: left center;
+  animation-name: toastProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  opacity: 0.75;
+}
+
+@media (max-width: 720px) {
+  .toast-stack {
+    top: calc(10px + env(safe-area-inset-top));
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
 }
