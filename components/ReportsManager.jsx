@@ -4,6 +4,9 @@ import { FileDown, FileSpreadsheet, FileText } from 'lucide-react';
 import { api, currentMonth } from '@/lib/shared';
 import { hasPermission } from '@/lib/permissions';
 import { exportMonthlyPdf } from '@/lib/reportExport';
+import { normalizeTaskDocument } from '@/lib/documents';
+import DocumentAttachment from '@/components/DocumentAttachment';
+import DocumentPreviewModal from '@/components/DocumentPreviewModal';
 
 export default function ReportsManager({ currentUser }) {
   const canExportAny = hasPermission(currentUser, 'reports.export');
@@ -14,7 +17,7 @@ export default function ReportsManager({ currentUser }) {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
-  const [previewImage, setPreviewImage] = useState('');
+  const [previewDoc, setPreviewDoc] = useState(null);
 
   useEffect(() => {
     if (canExportAny) {
@@ -209,33 +212,25 @@ export default function ReportsManager({ currentUser }) {
                         <th>Date</th>
                         <th>Employee</th>
                         <th>Work Title</th>
-                        <th>Picture</th>
+                        <th>Document</th>
                         <th>Mode</th>
                         <th>Status</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {report.dailyLogs.slice(0, 60).map((d) => (
+                      {report.dailyLogs.slice(0, 60).map((d) => {
+                        const rowDoc = normalizeTaskDocument(d);
+                        return (
                         <tr key={d.id}>
                           <td style={{ whiteSpace: 'nowrap' }}>{d.date}</td>
                           <td>{d.employeeName}</td>
                           <td style={{ whiteSpace: 'pre-wrap' }}>{d.title}</td>
                           <td>
-                            {d.image ? (
-                              <img
-                                src={d.image}
-                                alt="Work upload"
-                                onClick={() => setPreviewImage(d.image)}
-                                style={{
-                                  width: 48,
-                                  height: 36,
-                                  objectFit: 'cover',
-                                  borderRadius: 6,
-                                  border: '1px solid var(--bd)',
-                                  cursor: 'pointer',
-                                  display: 'block',
-                                }}
-                                title="Click to view full picture"
+                            {rowDoc ? (
+                              <DocumentAttachment
+                                compact
+                                doc={rowDoc}
+                                onPreview={setPreviewDoc}
                               />
                             ) : (
                               '—'
@@ -244,7 +239,8 @@ export default function ReportsManager({ currentUser }) {
                           <td>{d.workMode}</td>
                           <td>{d.status}</td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -288,33 +284,7 @@ export default function ReportsManager({ currentUser }) {
         </>
       )}
 
-      {previewImage && (
-        <div
-          className="modal-overlay"
-          style={{ zIndex: 1100 }}
-          onClick={() => setPreviewImage('')}
-        >
-          <div
-            className="modal-box"
-            style={{ maxWidth: 860, width: 'auto' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <h3>Uploaded Picture</h3>
-              <button className="modal-close" onClick={() => setPreviewImage('')}>
-                ✕
-              </button>
-            </div>
-            <div className="modal-body" style={{ textAlign: 'center', padding: 14 }}>
-              <img
-                src={previewImage}
-                alt="Uploaded work picture"
-                style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: 8 }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <DocumentPreviewModal doc={previewDoc} onClose={() => setPreviewDoc(null)} />
     </div>
   );
 }

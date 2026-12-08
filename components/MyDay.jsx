@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Clock, Home, Building2, Plus, Trash2, AlertTriangle, ImagePlus, X } from 'lucide-react';
+import { CheckCircle2, Clock, Home, Building2, Plus, Trash2, AlertTriangle, Paperclip, X } from 'lucide-react';
 import {
   api,
   today,
@@ -12,6 +12,9 @@ import {
   formatTime,
   formatDateHeading,
 } from '@/lib/shared';
+import { normalizeTaskDocument, prepareDocumentUpload } from '@/lib/documents';
+import DocumentAttachment from '@/components/DocumentAttachment';
+import DocumentPreviewModal from '@/components/DocumentPreviewModal';
 
 export default function MyDay() {
   const [tasks, setTasks] = useState([]);
@@ -20,8 +23,8 @@ export default function MyDay() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
-  const [imageProcessing, setImageProcessing] = useState(false);
-  const [previewImage, setPreviewImage] = useState('');
+  const [docProcessing, setDocProcessing] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState(null);
   const fileInputRef = useRef(null);
 
   const [form, setForm] = useState({
@@ -29,7 +32,7 @@ export default function MyDay() {
     title: '',
     hours: '',
     status: '',
-    image: '',
+    document: null,
   });
 
   async function loadAll(days) {
@@ -53,84 +56,24 @@ export default function MyDay() {
     loadAll(daysRange);
   }, [daysRange]);
 
-  function readFileAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('Failed to read selected picture.'));
-      reader.readAsDataURL(file);
-    });
-  }
-
-  async function prepareImageUpload(file) {
-    const rawDataUrl = await readFileAsDataUrl(file);
-    const isStandardType = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(rawDataUrl);
-    if (file.type === 'image/gif' && rawDataUrl.length <= 2_500_000) {
-      return rawDataUrl;
-    }
-
-    return new Promise((resolve) => {
-      const img = new window.Image();
-      img.onload = () => {
-        const maxDim = 1280;
-        let { width, height } = img;
-        if (isStandardType && width <= maxDim && height <= maxDim && rawDataUrl.length <= 450_000) {
-          resolve(rawDataUrl);
-          return;
-        }
-        if (width > maxDim || height > maxDim) {
-          const ratio = Math.min(maxDim / width, maxDim / height);
-          width = Math.round(width * ratio);
-          height = Math.round(height * ratio);
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(rawDataUrl);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        const compressed = canvas.toDataURL('image/jpeg', 0.82);
-        if (!isStandardType) {
-          resolve(compressed);
-        } else {
-          resolve(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
-        }
-      };
-      img.onerror = () => resolve(rawDataUrl);
-      img.src = rawDataUrl;
-    });
-  }
-
-  async function handleImagePick(e) {
+  async function handleDocumentPick(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.type && !file.type.startsWith('image/')) {
-      setErr('Please select a valid image file from your gallery.');
-      e.target.value = '';
-      return;
-    }
     setErr('');
-    setImageProcessing(true);
+    setDocProcessing(true);
     try {
-      const dataUrl = await prepareImageUpload(file);
-      if (dataUrl.length > 3_800_000) {
-        setErr('Selected picture is too large. Please pick a smaller image.');
-        e.target.value = '';
-        return;
-      }
-      setForm((prev) => ({ ...prev, image: dataUrl }));
+      const doc = await prepareDocumentUpload(file);
+      setForm((prev) => ({ ...prev, document: doc }));
     } catch (ex) {
-      setErr(ex.message || 'Could not load selected picture.');
+      setErr(ex.message || 'Could not load selected document.');
+      e.target.value = '';
     } finally {
-      setImageProcessing(false);
+      setDocProcessing(false);
     }
   }
 
-  function clearSelectedImage() {
-    setForm((prev) => ({ ...prev, image: '' }));
+  function clearSelectedDocument() {
+    setForm((prev) => ({ ...prev, document: null }));
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
@@ -146,12 +89,12 @@ export default function MyDay() {
           title: form.title.trim(),
           hours: form.hours ? Number(form.hours) : 0,
           status: form.status,
-          image: form.image || '',
+          document: form.document || null,
           date: form.date || today(),
         },
       });
       setTasks([newTask, ...tasks]);
-      setForm({ ...form, title: '', hours: '', status: '', image: '' });
+      setForm({ ...form, title: '', hours: '', status: '', document: null });
       if (fileInputRef.current) fileInputRef.current.value = '';
       setOk('Daily work report entry submitted.');
     } catch (ex) {
@@ -340,54 +283,45 @@ export default function MyDay() {
                 padding: '8px 12px',
                 border: '1px solid var(--bd-strong)',
                 borderRadius: 8,
-                background: form.image ? 'var(--pri-soft)' : '#ffffff',
-                borderColor: form.image ? 'var(--pri)' : 'var(--bd-strong)',
-                color: form.image ? 'var(--pri)' : 'var(--tx-soft)',
+                background: form.document ? 'var(--pri-soft)' : '#ffffff',
+                borderColor: form.document ? 'var(--pri)' : 'var(--bd-strong)',
+                color: form.document ? 'var(--pri)' : 'var(--tx-soft)',
                 cursor: 'pointer',
                 fontSize: 13.5,
                 fontWeight: 500,
               }}
-              title="Upload picture from gallery"
+              title="Upload document (picture, PDF, Excel, Word, etc.)"
             >
-              <ImagePlus size={15} />
-              <span>{imageProcessing ? 'Processing...' : form.image ? 'Change Picture' : 'Upload Picture'}</span>
+              <Paperclip size={15} />
+              <span>{docProcessing ? 'Processing...' : form.document ? 'Change Document' : 'Upload Document'}</span>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
-                onChange={handleImagePick}
+                onChange={handleDocumentPick}
                 style={{ display: 'none' }}
               />
             </label>
           </div>
 
-          <button className="btn" type="submit" disabled={imageProcessing}>
+          <button className="btn" type="submit" disabled={docProcessing}>
             <Plus size={16} />
             Submit Daily Work Entry
           </button>
         </div>
 
-        {form.image && (
+        {form.document && (
           <div style={{ marginTop: 10, display: 'inline-flex', alignItems: 'flex-start', gap: 8 }}>
-            <img
-              src={form.image}
-              alt="Selected preview"
-              onClick={() => setPreviewImage(form.image)}
-              style={{
-                width: 92,
-                height: 72,
-                objectFit: 'cover',
-                borderRadius: 8,
-                border: '1px solid var(--bd)',
-                cursor: 'pointer',
-              }}
-              title="Click to preview"
+            <DocumentAttachment
+              doc={form.document}
+              onPreview={setPreviewDoc}
+              maxImageWidth={92}
+              maxImageHeight={72}
             />
             <button
               type="button"
               className="ghost"
-              onClick={clearSelectedImage}
-              title="Remove picture"
+              onClick={clearSelectedDocument}
+              title="Remove document"
               style={{ padding: 4, color: '#dc2626' }}
             >
               <X size={15} />
@@ -472,7 +406,9 @@ export default function MyDay() {
                 </span>
               </div>
 
-              {dayTasks.map((t) => (
+              {dayTasks.map((t) => {
+                const taskDoc = normalizeTaskDocument(t);
+                return (
                 <div className="task" key={t._id}>
                   <span className="pill" style={{ background: CAT_COLOR[t.category] || '#64748b' }}>
                     {t.category}
@@ -485,23 +421,9 @@ export default function MyDay() {
 
                   <div className="tt">
                     <div style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'pre-wrap' }}>{t.title}</div>
-                    {t.image && (
+                    {taskDoc && (
                       <div style={{ marginTop: 6 }}>
-                        <img
-                          src={t.image}
-                          alt="Uploaded work picture"
-                          onClick={() => setPreviewImage(t.image)}
-                          style={{
-                            maxWidth: 160,
-                            maxHeight: 110,
-                            borderRadius: 8,
-                            border: '1px solid var(--bd)',
-                            objectFit: 'cover',
-                            cursor: 'pointer',
-                            display: 'block',
-                          }}
-                          title="Click to enlarge"
-                        />
+                        <DocumentAttachment doc={taskDoc} onPreview={setPreviewDoc} />
                       </div>
                     )}
                     {t.assignedTask && (
@@ -548,38 +470,13 @@ export default function MyDay() {
                     <Trash2 size={15} />
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           ))}
       </div>
 
-      {previewImage && (
-        <div
-          className="modal-overlay"
-          style={{ zIndex: 1100 }}
-          onClick={() => setPreviewImage('')}
-        >
-          <div
-            className="modal-box"
-            style={{ maxWidth: 860, width: 'auto' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <h3>Uploaded Picture</h3>
-              <button className="modal-close" onClick={() => setPreviewImage('')}>
-                ✕
-              </button>
-            </div>
-            <div className="modal-body" style={{ textAlign: 'center', padding: 14 }}>
-              <img
-                src={previewImage}
-                alt="Uploaded work picture"
-                style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: 8 }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <DocumentPreviewModal doc={previewDoc} onClose={() => setPreviewDoc(null)} />
     </div>
   );
 }

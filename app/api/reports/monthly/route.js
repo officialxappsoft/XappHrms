@@ -69,10 +69,11 @@ function buildCsv(report) {
 
   lines.push('');
   lines.push('DAILY WORK LOGS');
-  lines.push(['Date', 'Employee ID', 'Employee Name', 'Title', 'Category', 'Work Mode', 'Hours', 'Status', 'Notes'].join(','));
+  lines.push(['Date', 'Employee ID', 'Employee Name', 'Title', 'Category', 'Work Mode', 'Hours', 'Status', 'Notes', 'Document'].join(','));
   for (const d of report.dailyLogs) {
+    const docLabel = d.document?.name || (d.image ? 'Uploaded Picture' : '');
     lines.push(
-      [d.date, d.employeeId, d.employeeName, d.title, d.category, d.workMode, d.hours, d.status, d.notes]
+      [d.date, d.employeeId, d.employeeName, d.title, d.category, d.workMode, d.hours, d.status, d.notes, docLabel]
         .map(escapeCsv)
         .join(',')
     );
@@ -168,12 +169,13 @@ async function buildExcelBuffer(report) {
 
   // Sheet 2: Daily Work Logs
   const s2 = wb.addWorksheet('Daily Work Logs');
-  const h2 = s2.addRow(['Date', 'Employee ID', 'Employee', 'Work Title', 'Category', 'Location', 'Hours', 'Status', 'Notes']);
+  const h2 = s2.addRow(['Date', 'Employee ID', 'Employee', 'Work Title', 'Category', 'Location', 'Hours', 'Status', 'Notes', 'Document']);
   styleHeader(h2);
   for (const d of report.dailyLogs) {
-    s2.addRow([d.date, d.employeeId, d.employeeName, d.title, d.category, d.workMode, d.hours, d.status, d.notes]);
+    const docLabel = d.document?.name || (d.image ? 'Uploaded Picture' : '');
+    s2.addRow([d.date, d.employeeId, d.employeeName, d.title, d.category, d.workMode, d.hours, d.status, d.notes, docLabel]);
   }
-  s2.columns.forEach((c, idx) => { c.width = idx === 3 || idx === 8 ? 34 : 15; });
+  s2.columns.forEach((c, idx) => { c.width = idx === 3 || idx === 8 ? 34 : idx === 9 ? 24 : 15; });
 
   // Sheet 3: Assigned Tasks
   const s3 = wb.addWorksheet('Assigned Tasks');
@@ -331,6 +333,14 @@ export const GET = protect(async (req, { user }) => {
         status: t.status,
         notes: t.notes || '',
         image: t.image || '',
+        document: t.document?.dataUrl
+          ? {
+              dataUrl: t.document.dataUrl,
+              name: t.document.name || 'Document',
+              mimeType: t.document.mimeType || '',
+              size: Number(t.document.size) || 0,
+            }
+          : null,
       };
     }),
     assignedTasks: assignedTasks.map((a) => ({

@@ -9,7 +9,7 @@ import {
   Check,
   X,
   FileBarChart2,
-  Image as ImageIcon,
+  Paperclip,
 } from 'lucide-react';
 import {
   api,
@@ -22,6 +22,9 @@ import {
   formatDateHeading,
 } from '@/lib/shared';
 import { hasPermission } from '@/lib/permissions';
+import { normalizeTaskDocument } from '@/lib/documents';
+import DocumentAttachment from '@/components/DocumentAttachment';
+import DocumentPreviewModal from '@/components/DocumentPreviewModal';
 
 export default function Dashboard({ currentUser }) {
   const [range, setRange] = useState('today');
@@ -33,7 +36,7 @@ export default function Dashboard({ currentUser }) {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [showDirectoryModal, setShowDirectoryModal] = useState(false);
   const [empSearch, setEmpSearch] = useState('');
-  const [previewImage, setPreviewImage] = useState('');
+  const [previewDoc, setPreviewDoc] = useState(null);
 
   const canApproveLeaves = hasPermission(currentUser, 'leaves.approve');
 
@@ -82,16 +85,17 @@ export default function Dashboard({ currentUser }) {
         done: 0,
         wfhCount: 0,
         officeCount: 0,
-        photoCount: 0,
-        images: [],
+        docCount: 0,
+        documents: [],
         list: [],
       });
       if (e[t.status] !== undefined) e[t.status]++;
       if (t.workMode === 'wfh') e.wfhCount++;
       else e.officeCount++;
-      if (t.image) {
-        e.photoCount++;
-        e.images.push({ id: t._id, src: t.image, title: t.title });
+      const doc = normalizeTaskDocument(t);
+      if (doc) {
+        e.docCount++;
+        e.documents.push({ id: t._id, doc, title: t.title });
       }
       e.list.push(t);
     }
@@ -298,7 +302,7 @@ export default function Dashboard({ currentUser }) {
                       <div style={{ background: '#e2e8f0', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                         <div style={{ background: '#16a34a', width: `${pct}%`, height: '100%' }} />
                       </div>
-                      {e.images.length > 0 && (
+                      {e.documents.length > 0 && (
                         <div
                           style={{
                             display: 'flex',
@@ -308,39 +312,27 @@ export default function Dashboard({ currentUser }) {
                             alignItems: 'center',
                           }}
                         >
-                          {e.images.slice(0, 3).map((img) => (
-                            <img
-                              key={img.id}
-                              src={img.src}
-                              alt={img.title || 'Uploaded picture'}
-                              onClick={(ev) => {
-                                ev.stopPropagation();
-                                setPreviewImage(img.src);
-                              }}
-                              style={{
-                                width: 58,
-                                height: 46,
-                                objectFit: 'cover',
-                                borderRadius: 6,
-                                border: '1px solid var(--bd)',
-                                cursor: 'pointer',
-                              }}
-                              title="Click to view full picture"
+                          {e.documents.slice(0, 3).map((item) => (
+                            <DocumentAttachment
+                              key={item.id}
+                              doc={item.doc}
+                              compact
+                              onPreview={setPreviewDoc}
                             />
                           ))}
-                          {e.images.length > 3 && (
+                          {e.documents.length > 3 && (
                             <span className="note" style={{ fontSize: 11.5, fontWeight: 600 }}>
-                              +{e.images.length - 3} more
+                              +{e.documents.length - 3} more
                             </span>
                           )}
                         </div>
                       )}
                       <div style={{ marginTop: 8, fontSize: 12, color: 'var(--pri)', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span>{total} entries · Inspect ↗</span>
-                        {e.photoCount > 0 && (
+                        {e.docCount > 0 && (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#0369a1' }}>
-                            <ImageIcon size={13} />
-                            {e.photoCount} {e.photoCount === 1 ? 'pic' : 'pics'}
+                            <Paperclip size={13} />
+                            {e.docCount} {e.docCount === 1 ? 'doc' : 'docs'}
                           </span>
                         )}
                       </div>
@@ -467,7 +459,9 @@ export default function Dashboard({ currentUser }) {
                       <span>{formatDateHeading(dateKey)}</span>
                       <span>({dayTasks.length})</span>
                     </div>
-                    {dayTasks.map((t) => (
+                    {dayTasks.map((t) => {
+                      const taskDoc = normalizeTaskDocument(t);
+                      return (
                       <div className="task" key={t._id}>
                         <span className="pill" style={{ background: CAT_COLOR[t.category] || '#64748b' }}>
                           {t.category}
@@ -477,23 +471,13 @@ export default function Dashboard({ currentUser }) {
                         </span>
                         <div className="tt">
                           <div style={{ fontWeight: 600, whiteSpace: 'pre-wrap' }}>{t.title}</div>
-                          {t.image && (
+                          {taskDoc && (
                             <div style={{ marginTop: 8 }}>
-                              <img
-                                src={t.image}
-                                alt="Work upload"
-                                onClick={() => setPreviewImage(t.image)}
-                                style={{
-                                  maxWidth: '100%',
-                                  maxHeight: 220,
-                                  borderRadius: 8,
-                                  border: '1px solid var(--bd)',
-                                  objectFit: 'contain',
-                                  cursor: 'pointer',
-                                  display: 'block',
-                                  background: '#f8fafc',
-                                }}
-                                title="Click to view full picture"
+                              <DocumentAttachment
+                                doc={taskDoc}
+                                onPreview={setPreviewDoc}
+                                maxImageWidth="100%"
+                                maxImageHeight={220}
                               />
                             </div>
                           )}
@@ -507,7 +491,8 @@ export default function Dashboard({ currentUser }) {
                           {STATUS[t.status] || t.status}
                         </span>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ))
               )}
@@ -516,34 +501,7 @@ export default function Dashboard({ currentUser }) {
         </div>
       )}
 
-      {/* Full-Size Picture Preview Modal */}
-      {previewImage && (
-        <div
-          className="modal-overlay"
-          style={{ zIndex: 1100 }}
-          onClick={() => setPreviewImage('')}
-        >
-          <div
-            className="modal-box"
-            style={{ maxWidth: 860, width: 'auto' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <h3>Uploaded Picture</h3>
-              <button className="modal-close" onClick={() => setPreviewImage('')}>
-                ✕
-              </button>
-            </div>
-            <div className="modal-body" style={{ textAlign: 'center', padding: 14 }}>
-              <img
-                src={previewImage}
-                alt="Uploaded work picture"
-                style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: 8 }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <DocumentPreviewModal doc={previewDoc} onClose={() => setPreviewDoc(null)} />
     </div>
   );
 }

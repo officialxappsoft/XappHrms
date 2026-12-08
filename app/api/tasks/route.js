@@ -45,6 +45,22 @@ export const GET = protect(async (req, { user }) => {
   return NextResponse.json(tasks);
 });
 
+const MAX_DOCUMENT_DATA_URL_LENGTH = 7_500_000;
+const DATA_URL_RE = /^data:([a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+)?(?:;[a-z0-9_.+-]+=[^;,]+)*;base64,[A-Za-z0-9+/=]+$/i;
+
+function extractMimeFromDataUrl(dataUrl) {
+  const match = /^data:([^;,]+)?/i.exec(dataUrl || '');
+  return (match?.[1] || '').trim().toLowerCase();
+}
+
+function estimateBase64Bytes(dataUrl) {
+  const idx = dataUrl.indexOf('base64,');
+  if (idx === -1) return 0;
+  const b64 = dataUrl.slice(idx + 7);
+  const padding = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+  return Math.max(0, Math.floor((b64.length * 3) / 4) - padding);
+}
+
 // POST /api/tasks -> create new daily work entry for current user
 export const POST = protect(async (req, { user }) => {
   if (user.role === 'owner') {
@@ -59,25 +75,51 @@ export const POST = protect(async (req, { user }) => {
   const workMode = body.workMode === 'wfh' ? 'wfh' : 'office';
   const status = ['planned', 'in_progress', 'done'].includes(body.status) ? body.status : 'planned';
   const hours = Math.min(24, Math.max(0, Number(body.hours) || 0));
-  const image = typeof body.image === 'string' ? body.image.trim() : '';
+  const legacyImage = typeof body.image === 'string' ? body.image.trim() : '';
+  const rawDoc = body.document && typeof body.document === 'object' ? body.document : null;
 
   if (!title) {
     return NextResponse.json({ message: 'Work summary / title is required.' }, { status: 400 });
   }
 
-  if (image) {
-    if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(image)) {
+  let documentData = undefined;
+  let image = '';
+
+  if (rawDoc && typeof rawDoc.dataUrl === 'string' && rawDoc.dataUrl.trim()) {
+    const dataUrl = rawDoc.dataUrl.trim();
+    if (!DATA_URL_RE.test(dataUrl)) {
       return NextResponse.json(
-        { message: 'Invalid image format. Please select a PNG, JPG, WEBP, or GIF picture.' },
+        { message: 'Invalid document format. Please select a valid file.' },
         { status: 400 }
       );
     }
-    if (image.length > 4_000_000) {
+    if (dataUrl.length > MAX_DOCUMENT_DATA_URL_LENGTH) {
       return NextResponse.json(
-        { message: 'Uploaded picture is too large. Please choose a smaller image.' },
+        { message: 'Uploaded document is too large (max 5 MB). Please choose a smaller file.' },
         { status: 400 }
       );
     }
+    const inferredMime = extractMimeFromDataUrl(dataUrl);
+    const mimeType = String(rawDoc.mimeType || inferredMime || 'application/octet-stream')
+      .trim()
+      .slice(0, 160);
+    const name = String(rawDoc.name || 'Uploaded Document').trim().slice(0, 260) || 'Uploaded Document';
+    const size = Math.max(0, Number(rawDoc.size) || estimateBase64Bytes(dataUrl));
+    documentData = { dataUrl, name, mimeType, size };
+  } else if (legacyImage) {
+    if (!DATA_URL_RE.test(legacyImage)) {
+      return NextResponse.json(
+        { message: 'Invalid image format. Please select a valid file.' },
+        { status: 400 }
+      );
+    }
+    if (legacyImage.length > MAX_DOCUMENT_DATA_URL_LENGTH) {
+      return NextResponse.json(
+        { message: 'Uploaded file is too large. Please choose a smaller file.' },
+        { status: 400 }
+      );
+    }
+    image = legacyImage;
   }
 
   let assignedTaskId = null;
@@ -95,7 +137,7 @@ export const POST = protect(async (req, { user }) => {
     assignedTaskId = linked._id;
   }
 
-  const task = await Task.create({
+  const taskPayload = {
     user: user._id,
     date,
     title,
@@ -107,9 +149,16 @@ export const POST = protect(async (req, { user }) => {
     status,
     image,
     assignedTask: assignedTaskId,
-  });
+  };
+  if (documentData) {
+    taskPayload.document = documentData;
+  }
 
-  if (image && !task.image) {
+  const task = await Task.create(taskPayload);
+
+  if (documentData && !task.document?.dataUrl) {
+    await Task.collection.updateOne({ _id: task._id }, { $set: { document: documentData } });
+  } else if (image && !task.image) {
     await Task.collection.updateOne({ _id: task._id }, { $set: { image } });
   }
 
@@ -117,7 +166,9 @@ export const POST = protect(async (req, { user }) => {
     .populate('assignedTask', 'title priority status deadline')
     .lean();
 
-  if (image && populated && !populated.image) {
+  if (documentData && populated && !populated.document?.dataUrl) {
+    populated.document = documentData;
+  } else if (image && populated && !populated.image) {
     populated.image = image;
   }
 
