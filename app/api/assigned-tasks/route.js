@@ -3,6 +3,8 @@ import { AssignedTask, AuditLog, User } from '@/lib/models';
 import { protect } from '@/lib/auth';
 import { hasAnyPermission } from '@/lib/permissions';
 
+export const dynamic = 'force-dynamic';
+
 export const GET = protect(async (req, { user }) => {
   const { searchParams } = new URL(req.url);
   const mine = searchParams.get('mine') === 'true';

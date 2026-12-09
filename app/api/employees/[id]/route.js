@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { AuditLog, User } from '@/lib/models';
-import { getRoleConfigMap, protect, publicUser } from '@/lib/auth';
+import { getRoleConfigMap, invalidateUserAuthCache, protect, publicUser } from '@/lib/auth';
 import { hasPermission, resolvePermissions, ROLES } from '@/lib/permissions';
+
+export const dynamic = 'force-dynamic';
 
 export const GET = protect(
   async (req, { params }) => {
@@ -119,6 +121,7 @@ export const PATCH = protect(
     }
 
     await target.save();
+    invalidateUserAuthCache(target._id);
 
     await AuditLog.create({
       actor: user._id,

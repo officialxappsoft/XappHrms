@@ -41,9 +41,12 @@ export const GET = protect(
         .sort({ date: -1, createdAt: -1 })
         .lean(),
       Task.find({ user: { $in: empIds }, date: todayStr })
+        .select('user status workMode')
         .populate('user', 'name email employeeId role department')
         .lean(),
-      Task.find({ user: { $in: empIds }, date: { $gte: monthStart, $lte: monthEnd } }).lean(),
+      Task.find({ user: { $in: empIds }, date: { $gte: monthStart, $lte: monthEnd } })
+        .select('user date status workMode hours')
+        .lean(),
       AssignedTask.find()
         .populate('assignedTo', 'name email employeeId role department')
         .populate('assignedBy', 'name email role')
@@ -127,7 +130,9 @@ export const GET = protect(
     const trendStart = daysAgo(trendDays - 1);
     const trendSource =
       range === 'today'
-        ? await Task.find({ user: { $in: empIds }, date: { $gte: trendStart } }).lean()
+        ? await Task.find({ user: { $in: empIds }, date: { $gte: trendStart } })
+            .select('date status workMode')
+            .lean()
         : dailyTasksRange.filter((t) => t.date >= trendStart);
 
     const trendMap = {};

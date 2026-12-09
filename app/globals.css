@@ -1164,3 +1164,19 @@ table.data-table tr:hover td {
     width: auto;
   }
 }
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nav-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid #cbd5e1;
+  border-top-color: var(--pri);
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}

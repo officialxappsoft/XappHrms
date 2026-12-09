@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   ClipboardCheck,
@@ -18,16 +18,14 @@ import { usePwaInstall } from '@/components/PwaManager';
 
 export default function Nav({ user }) {
   const path = usePathname();
-  const router = useRouter();
   const { canInstall, promptInstall } = usePwaInstall();
   const cls = (p) => 'tab' + (path === p ? ' on' : '');
 
   const roleMeta = ROLE_META[user?.role] || ROLE_META.employee;
 
   async function logout() {
-    await api('/auth/logout', { method: 'POST' });
-    router.push('/login');
-    router.refresh();
+    await api('/auth/logout', { method: 'POST' }).catch(() => {});
+    window.location.assign('/login');
   }
 
   return (

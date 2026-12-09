@@ -14,6 +14,8 @@ export default function EmployeesManager({ currentUser }) {
   const [statusFilter, setStatusFilter] = useState('all');
 
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [editingEmp, setEditingEmp] = useState(null);
   const [credentialsPopup, setCredentialsPopup] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -70,7 +72,9 @@ export default function EmployeesManager({ currentUser }) {
 
   async function handleCreate(e) {
     e.preventDefault();
+    if (creating) return;
     setErr('');
+    setCreating(true);
     try {
       const res = await api('/employees', {
         method: 'POST',
@@ -115,10 +119,13 @@ export default function EmployeesManager({ currentUser }) {
     } catch (ex) {
       setErr(ex.message);
       toast.error(ex.message);
+    } finally {
+      setCreating(false);
     }
   }
 
   function openEdit(emp) {
+    setErr('');
     setEditingEmp(emp);
     setEditForm({
       name: emp.name || '',
@@ -137,8 +144,9 @@ export default function EmployeesManager({ currentUser }) {
 
   async function handleEditSave(e) {
     e.preventDefault();
-    if (!editingEmp) return;
+    if (!editingEmp || savingEdit) return;
     setErr('');
+    setSavingEdit(true);
     try {
       const res = await api(`/employees/${editingEmp.id}`, {
         method: 'PATCH',
@@ -164,6 +172,8 @@ export default function EmployeesManager({ currentUser }) {
     } catch (ex) {
       setErr(ex.message);
       toast.error(ex.message);
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -244,7 +254,13 @@ export default function EmployeesManager({ currentUser }) {
           </div>
         </div>
         {canManage && (
-          <button className="btn" onClick={() => setShowCreateModal(true)}>
+          <button
+            className="btn"
+            onClick={() => {
+              setErr('');
+              setShowCreateModal(true);
+            }}
+          >
             <UserPlus size={16} />
             Add Employee
           </button>
@@ -554,8 +570,8 @@ export default function EmployeesManager({ currentUser }) {
                 <button type="button" className="btn-secondary" onClick={() => setShowCreateModal(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn">
-                  Create Employee &amp; Generate Credentials
+                <button type="submit" className="btn" disabled={creating}>
+                  {creating ? 'Creating...' : 'Create Employee & Generate Credentials'}
                 </button>
               </div>
             </form>
@@ -691,8 +707,8 @@ export default function EmployeesManager({ currentUser }) {
                 <button type="button" className="btn-secondary" onClick={() => setEditingEmp(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn">
-                  Save Changes
+                <button type="submit" className="btn" disabled={savingEdit}>
+                  {savingEdit ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

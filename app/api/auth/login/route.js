@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { AuditLog, User } from '@/lib/models';
-import { open, setAuthCookie, publicUser, getRoleConfigMap } from '@/lib/auth';
+import { open, setAuthCookie, publicUser, getRoleConfigMap, invalidateUserAuthCache } from '@/lib/auth';
 import { resolvePermissions } from '@/lib/permissions';
+
+export const dynamic = 'force-dynamic';
 
 export const POST = open(async (req) => {
   const body = await req.json();
@@ -49,6 +51,8 @@ export const POST = open(async (req) => {
   const userObj = user.toObject();
   userObj.permissions = resolvePermissions(userObj, roleConfigMap);
 
-  setAuthCookie(userObj, req);
-  return NextResponse.json({ user: publicUser(userObj) });
+  invalidateUserAuthCache(user._id);
+  const res = NextResponse.json({ user: publicUser(userObj) });
+  setAuthCookie(userObj, req, res);
+  return res;
 });

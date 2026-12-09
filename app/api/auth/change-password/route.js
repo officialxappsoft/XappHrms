@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { AuditLog, User } from '@/lib/models';
-import { protect, setAuthCookie, publicUser, getRoleConfigMap } from '@/lib/auth';
+import { protect, setAuthCookie, publicUser, getRoleConfigMap, invalidateUserAuthCache } from '@/lib/auth';
 import { resolvePermissions } from '@/lib/permissions';
+
+export const dynamic = 'force-dynamic';
 
 export const POST = protect(
   async (req, { user }) => {
@@ -57,8 +59,10 @@ export const POST = protect(
     const userObj = dbUser.toObject();
     userObj.permissions = resolvePermissions(userObj, roleConfigMap);
 
-    setAuthCookie(userObj, req);
-    return NextResponse.json({ user: publicUser(userObj), message: 'Password updated successfully.' });
+    invalidateUserAuthCache(dbUser._id);
+    const res = NextResponse.json({ user: publicUser(userObj), message: 'Password updated successfully.' });
+    setAuthCookie(userObj, req, res);
+    return res;
   },
   { allowMustChangePassword: true }
 );

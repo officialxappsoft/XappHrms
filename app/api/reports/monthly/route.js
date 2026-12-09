@@ -5,6 +5,8 @@ import { protect } from '@/lib/auth';
 import { hasPermission } from '@/lib/permissions';
 import { currentMonth, getMonthRange, today } from '@/lib/shared';
 
+export const dynamic = 'force-dynamic';
+
 function escapeCsv(val) {
   const s = String(val ?? '');
   if (/[",\r\n]/.test(s)) {
@@ -241,10 +243,15 @@ export const GET = protect(async (req, { user }) => {
   const empIds = employees.map((e) => e._id);
   const empById = Object.fromEntries(employees.map((e) => [String(e._id), e]));
 
+  const isFileExport = format === 'csv' || format === 'xlsx';
+  const taskQuery = Task.find({ user: { $in: empIds }, date: { $gte: start, $lte: end } })
+    .sort({ date: -1, createdAt: -1 });
+  if (isFileExport) {
+    taskQuery.select('user date title category workMode hours status notes document.name');
+  }
+
   const [dailyTasks, assignedTasks, leaveRequests] = await Promise.all([
-    Task.find({ user: { $in: empIds }, date: { $gte: start, $lte: end } })
-      .sort({ date: -1, createdAt: -1 })
-      .lean(),
+    taskQuery.lean(),
     AssignedTask.find({
       assignedTo: { $in: empIds },
       $or: [

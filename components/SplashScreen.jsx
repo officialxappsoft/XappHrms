@@ -5,6 +5,15 @@ export default function SplashScreen({ onFinish }) {
   const [phase, setPhase] = useState('showing'); // 'showing' | 'fading' | 'done'
 
   useEffect(() => {
+    try {
+      if (sessionStorage.getItem('teamday_splash_seen') === '1') {
+        setPhase('done');
+        onFinish?.();
+        return;
+      }
+      sessionStorage.setItem('teamday_splash_seen', '1');
+    } catch {}
+
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia &&

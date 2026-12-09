@@ -1,13 +1,11 @@
 'use client';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Download, Lock, ShieldAlert, ShieldCheck, Smartphone, Users } from 'lucide-react';
 import { api } from '@/lib/shared';
 import { hasPermission } from '@/lib/permissions';
 import { usePwaInstall } from '@/components/PwaManager';
 
 export default function LoginForm() {
-  const router = useRouter();
   const { canInstall, isStandalone, promptInstall } = usePwaInstall();
 
   const [mode, setMode] = useState('employee'); // 'employee' | 'admin'
@@ -29,13 +27,12 @@ export default function LoginForm() {
       });
       const user = res.user;
       if (user?.mustChangePassword) {
-        router.push('/change-password');
+        window.location.assign('/change-password');
       } else if (hasPermission(user, 'dashboard.view')) {
-        router.push('/dashboard');
+        window.location.assign('/dashboard');
       } else {
-        router.push('/day');
+        window.location.assign('/day');
       }
-      router.refresh();
     } catch (ex) {
       setErr(ex.message);
       setLoading(false);

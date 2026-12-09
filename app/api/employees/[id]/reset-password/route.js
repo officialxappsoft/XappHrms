@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { AuditLog, User } from '@/lib/models';
-import { generateTempPassword, protect } from '@/lib/auth';
+import { generateTempPassword, invalidateUserAuthCache, protect } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 export const POST = protect(
   async (req, { user, params }) => {
@@ -39,6 +41,7 @@ export const POST = protect(
     target.passwordChangedAt = new Date();
     target.tokenVersion = (target.tokenVersion || 0) + 1;
     await target.save();
+    invalidateUserAuthCache(target._id);
 
     await AuditLog.create({
       actor: user._id,

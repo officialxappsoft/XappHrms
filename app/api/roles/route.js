@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { AuditLog, RoleConfig, User } from '@/lib/models';
-import { getRoleConfigMap, protect, publicUser } from '@/lib/auth';
+import { getRoleConfigMap, invalidateRoleConfigCache, invalidateUserAuthCache, protect, publicUser } from '@/lib/auth';
 import {
   ALL_PERMISSION_KEYS,
   DEFAULT_ROLE_PERMISSIONS,
@@ -9,6 +9,8 @@ import {
   ROLE_META,
   ROLES,
 } from '@/lib/permissions';
+
+export const dynamic = 'force-dynamic';
 
 export const GET = protect(
   async () => {
@@ -64,6 +66,7 @@ export const PUT = protect(
         { role, permissions: cleanPerms, updatedBy: user._id },
         { upsert: true, new: true }
       );
+      invalidateRoleConfigCache();
 
       await AuditLog.create({
         actor: user._id,
@@ -94,6 +97,7 @@ export const PUT = protect(
 
       target.permissionsOverride = { grant, revoke };
       await target.save();
+      invalidateUserAuthCache(target._id);
 
       await AuditLog.create({
         actor: user._id,

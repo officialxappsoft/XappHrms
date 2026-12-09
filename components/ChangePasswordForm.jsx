@@ -39,9 +39,8 @@ export default function ChangePasswordForm({ user }) {
       toast.success('Password updated successfully!', 'Security Updated');
       const nextUser = res.user;
       setTimeout(() => {
-        if (hasPermission(nextUser, 'dashboard.view')) router.push('/dashboard');
-        else router.push('/day');
-        router.refresh();
+        if (hasPermission(nextUser, 'dashboard.view')) window.location.assign('/dashboard');
+        else window.location.assign('/day');
       }, 600);
     } catch (ex) {
       setErr(ex.message);
@@ -51,9 +50,8 @@ export default function ChangePasswordForm({ user }) {
   }
 
   async function logout() {
-    await api('/auth/logout', { method: 'POST' });
-    router.push('/login');
-    router.refresh();
+    await api('/auth/logout', { method: 'POST' }).catch(() => {});
+    window.location.assign('/login');
   }
 
   return (

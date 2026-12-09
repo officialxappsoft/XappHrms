@@ -11,6 +11,8 @@ import {
 import { resolvePermissions, ROLES } from '@/lib/permissions';
 import { today } from '@/lib/shared';
 
+export const dynamic = 'force-dynamic';
+
 export const GET = protect(
   async (req, { user }) => {
     const { searchParams } = new URL(req.url);

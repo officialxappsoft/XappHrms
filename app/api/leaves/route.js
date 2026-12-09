@@ -4,6 +4,8 @@ import { protect } from '@/lib/auth';
 import { hasAnyPermission } from '@/lib/permissions';
 import { calcLeaveDays, getMonthRange, LEAVE_TYPES } from '@/lib/shared';
 
+export const dynamic = 'force-dynamic';
+
 export const GET = protect(async (req, { user }) => {
   const { searchParams } = new URL(req.url);
   const scope = searchParams.get('scope');
