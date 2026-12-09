@@ -11,6 +11,7 @@ import {
   KeyRound,
   LogOut,
   Download,
+  MapPin,
 } from 'lucide-react';
 import { api } from '@/lib/shared';
 import { hasAnyPermission, hasPermission, ROLE_META } from '@/lib/permissions';
@@ -80,6 +81,11 @@ export default function Nav({ user }) {
               Daily Work
             </Link>
           )}
+
+          <Link href="/attendance" className={cls('/attendance')}>
+            <MapPin size={15} />
+            Attendance
+          </Link>
 
           <Link href="/leaves" className={cls('/leaves')}>
             <CalendarOff size={15} />
