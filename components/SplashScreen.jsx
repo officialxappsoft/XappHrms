@@ -53,20 +53,20 @@ export default function SplashScreen({ onFinish }) {
       className={`splash-overlay ${phase === 'fading' ? 'splash-fading' : ''}`}
       onClick={skipSplash}
       role="status"
-      aria-label="Loading Xappsoft TeamDay"
+      aria-label="Loading HealthxMart TeamDay"
     >
       <div className="splash-glow" aria-hidden="true" />
       <div className="splash-content">
         <div className="splash-logo-wrap">
           <img
             src="/icons/icon-192.png"
-            alt="Xappsoft TeamDay"
+            alt="HealthxMart TeamDay"
             width={84}
             height={84}
             className="splash-logo"
           />
         </div>
-        <h1 className="splash-title">Xappsoft TeamDay</h1>
+        <h1 className="splash-title">HealthxMart TeamDay</h1>
         <p className="splash-subtitle">Internal Company Management Portal</p>
         <div className="splash-progress" aria-hidden="true">
           <div className="splash-progress-bar" />

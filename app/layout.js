@@ -2,11 +2,11 @@ import './globals.css';
 import AppShell from '@/components/AppShell';
 
 export const metadata = {
-  title: 'Xappsoft TeamDay – Internal Company Management',
+  title: 'HealthxMart TeamDay – Internal Company Management',
   description:
-    'Internal employee management, task tracking, leave management, and reporting for Xappsoft.',
+    'Internal employee management, task tracking, leave management, and reporting for HealthxMart.',
   manifest: '/manifest.webmanifest',
-  applicationName: 'Xappsoft TeamDay',
+  applicationName: 'HealthxMart TeamDay',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',

@@ -17,7 +17,7 @@ function escapeCsv(val) {
 
 function buildCsv(report) {
   const lines = [];
-  lines.push(`Xappsoft TeamDay - Monthly Performance Report (${report.month})`);
+  lines.push(`HealthxMart TeamDay - Monthly Performance Report (${report.month})`);
   lines.push(`Scope,${escapeCsv(report.scope === 'employee' ? report.targetEmployee?.name : 'Company-Wide')}`);
   lines.push(`Generated At,${escapeCsv(report.generatedAt)}`);
   lines.push('');
@@ -108,7 +108,7 @@ function buildCsv(report) {
 
 async function buildExcelBuffer(report) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Xappsoft TeamDay';
+  wb.creator = 'HealthxMart TeamDay';
   wb.created = new Date();
 
   const styleHeader = (row) => {
@@ -119,7 +119,7 @@ async function buildExcelBuffer(report) {
 
   // Sheet 1: Summary
   const s1 = wb.addWorksheet('Monthly Summary');
-  s1.addRow([`Xappsoft TeamDay - Monthly Report (${report.month})`]).font = { bold: true, size: 14 };
+  s1.addRow([`HealthxMart TeamDay - Monthly Report (${report.month})`]).font = { bold: true, size: 14 };
   s1.addRow([
     `Scope: ${report.scope === 'employee' ? report.targetEmployee?.name : 'Company-Wide'}`,
     `Period: ${report.period.start} to ${report.period.end}`,
@@ -308,7 +308,7 @@ export const GET = protect(async (req, { user }) => {
   });
 
   const report = {
-    company: 'Xappsoft',
+    company: 'HealthxMart',
     month,
     period: { start, end },
     scope,
@@ -376,8 +376,8 @@ export const GET = protect(async (req, { user }) => {
 
   const fileSlug =
     scope === 'employee'
-      ? `xappsoft-report-${(report.targetEmployee?.employeeId || report.targetEmployee?.name || 'employee').replace(/[^a-zA-Z0-9_-]/g, '_')}-${month}`
-      : `xappsoft-company-report-${month}`;
+      ? `healthxmart-report-${(report.targetEmployee?.employeeId || report.targetEmployee?.name || 'employee').replace(/[^a-zA-Z0-9_-]/g, '_')}-${month}`
+      : `healthxmart-company-report-${month}`;
 
   if (format === 'csv') {
     const csv = buildCsv(report);

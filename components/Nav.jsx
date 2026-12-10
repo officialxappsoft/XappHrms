@@ -35,13 +35,13 @@ export default function Nav({ user }) {
         <div className="brand">
           <img
             src="/icons/icon-192.png"
-            alt="Xappsoft TeamDay"
+            alt="HealthxMart TeamDay"
             width={36}
             height={36}
             style={{ borderRadius: 10, boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)' }}
           />
           <div>
-            <div className="brand-title">Xappsoft TeamDay</div>
+            <div className="brand-title">HealthxMart TeamDay</div>
             <div className="brand-sub" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <span suppressHydrationWarning>
                 {new Date().toLocaleDateString(undefined, {

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Xappsoft TeamDay",
+  "name": "HealthxMart TeamDay",
   "short_name": "TeamDay",
-  "description": "Internal employee management, daily work tracking, task assignment, and leave management for Xappsoft.",
+  "description": "Internal employee management, daily work tracking, task assignment, and leave management for HealthxMart.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",

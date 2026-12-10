@@ -54,7 +54,7 @@ export default function LoginForm() {
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <img
             src="/icons/icon-192.png"
-            alt="Xappsoft TeamDay"
+            alt="HealthxMart TeamDay"
             width={56}
             height={56}
             style={{
@@ -64,7 +64,7 @@ export default function LoginForm() {
               boxShadow: '0 8px 20px rgba(37, 99, 235, 0.22)',
             }}
           />
-          <h1 style={{ fontSize: 23, margin: 0 }}>Xappsoft TeamDay</h1>
+          <h1 style={{ fontSize: 23, margin: 0 }}>HealthxMart TeamDay</h1>
           <p className="note" style={{ margin: '4px 0 0' }}>
             Internal Company Management Portal
           </p>
@@ -173,7 +173,7 @@ export default function LoginForm() {
                 </>
               ) : (
                 <>
-                  Internal access only. Login credentials are created by Xappsoft Owner or Admin.
+                  Internal access only. Login credentials are created by HealthxMart Owner or Admin.
                   If you received a temporary password, you will be asked to change it on your
                   first login.
                 </>

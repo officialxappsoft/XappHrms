@@ -107,7 +107,7 @@ export default function PwaManager({ children, showBanner = true }) {
             className="pwa-banner-icon"
           />
           <div className="pwa-banner-text">
-            <div className="pwa-banner-title">Install Xappsoft TeamDay</div>
+            <div className="pwa-banner-title">Install HealthxMart TeamDay</div>
             <div className="pwa-banner-sub">
               {canInstall ? (
                 'Save app icon to your phone home screen for instant access.'

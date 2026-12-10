@@ -218,7 +218,7 @@ export default function EmployeesManager({ currentUser }) {
 
   function copyCreds() {
     if (!credentialsPopup) return;
-    const text = `Xappsoft TeamDay Login Credentials\nLogin ID: ${credentialsPopup.loginId}\nEmail: ${credentialsPopup.email}\nTemporary Password: ${credentialsPopup.temporaryPassword}\nNote: Please change your password after your first login.`;
+    const text = `HealthxMart TeamDay Login Credentials\nLogin ID: ${credentialsPopup.loginId}\nEmail: ${credentialsPopup.email}\nTemporary Password: ${credentialsPopup.temporaryPassword}\nNote: Please change your password after your first login.`;
     navigator.clipboard?.writeText(text);
     setCopied(true);
     toast.success('Login credentials copied to clipboard.');
@@ -250,7 +250,7 @@ export default function EmployeesManager({ currentUser }) {
         <div>
           <h1>Employee Management</h1>
           <div className="note">
-            Manage Xappsoft employee accounts, login credentials, departments, and account access.
+            Manage HealthxMart employee accounts, login credentials, departments, and account access.
           </div>
         </div>
         {canManage && (
@@ -440,7 +440,7 @@ export default function EmployeesManager({ currentUser }) {
         <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>Add New Xappsoft Employee</h3>
+              <h3>Add New HealthxMart Employee</h3>
               <button className="modal-close" onClick={() => setShowCreateModal(false)}>
                 ✕
               </button>

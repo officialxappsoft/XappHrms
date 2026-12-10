@@ -138,7 +138,7 @@ export default function Dashboard({ currentUser }) {
     <div className="wrap">
       <div className="page-head">
         <div>
-          <h1>Xappsoft Company Dashboard</h1>
+          <h1>HealthxMart Company Dashboard</h1>
           <div className="note">
             Live overview of employee activity, daily reports, leaves, and monthly performance.
           </div>
@@ -166,7 +166,7 @@ export default function Dashboard({ currentUser }) {
       {err && <div className="warn">{err}</div>}
 
       {loading && !data ? (
-        <div className="card empty">Loading Xappsoft dashboard metrics...</div>
+        <div className="card empty">Loading HealthxMart dashboard metrics...</div>
       ) : data ? (
         <>
           {/* Top KPI Row */}

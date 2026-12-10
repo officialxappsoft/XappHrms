@@ -67,7 +67,7 @@ export default function ChangePasswordForm({ user }) {
         {user?.mustChangePassword && (
           <div className="info-box">
             <strong>First-login security requirement:</strong> Please replace your temporary password with a strong
-            personal password (minimum 8 characters) before accessing Xappsoft TeamDay.
+            personal password (minimum 8 characters) before accessing HealthxMart TeamDay.
           </div>
         )}
 

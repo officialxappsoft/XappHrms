@@ -24,7 +24,7 @@ export const PUT = protect(async (req, { user }) => {
   }
 
   const body = await req.json().catch(() => ({}));
-  const officeName = String(body.officeName || 'Xappsoft Office').trim().slice(0, 120);
+  const officeName = String(body.officeName || 'HealthxMart Office').trim().slice(0, 120);
   const latitude = Number(body.latitude);
   const longitude = Number(body.longitude);
   const geofenceRadiusMeters = Number(body.geofenceRadiusMeters);

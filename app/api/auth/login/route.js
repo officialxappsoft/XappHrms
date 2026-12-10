@@ -31,7 +31,7 @@ export const POST = open(async (req) => {
 
   if (user.isActive === false) {
     return NextResponse.json(
-      { message: 'Your account has been disabled. Please contact Xappsoft Admin or Owner.' },
+      { message: 'Your account has been disabled. Please contact HealthxMart Admin or Owner.' },
       { status: 403 }
     );
   }
