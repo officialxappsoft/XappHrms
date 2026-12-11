@@ -145,6 +145,13 @@ export default function RolesManager() {
 
       {loading ? (
         <div className="card empty">Loading permission configuration...</div>
+      ) : !data ? (
+        <div className="card empty">
+          <div style={{ marginBottom: 12 }}>Could not load permission configuration.</div>
+          <button type="button" className="btn" onClick={load}>
+            Retry
+          </button>
+        </div>
       ) : tab === 'roles' ? (
         <>
           <div className="info-box">

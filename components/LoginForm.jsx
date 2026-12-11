@@ -119,7 +119,7 @@ export default function LoginForm() {
               placeholder={
                 isAdminMode
                   ? 'e.g. XAP-000 or owner@example.com'
-                  : 'e.g. XAP-001 or name@xappsoft.com'
+                  : 'e.g. XAP-001 or name@healthxmart.com'
               }
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}

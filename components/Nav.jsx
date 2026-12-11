@@ -12,6 +12,7 @@ import {
   LogOut,
   Download,
   MapPin,
+  FolderOpen,
 } from 'lucide-react';
 import { api } from '@/lib/shared';
 import { hasAnyPermission, hasPermission, ROLE_META } from '@/lib/permissions';
@@ -90,6 +91,11 @@ export default function Nav({ user }) {
           <Link href="/leaves" className={cls('/leaves')}>
             <CalendarOff size={15} />
             Leaves
+          </Link>
+
+          <Link href="/documents" className={cls('/documents')}>
+            <FolderOpen size={15} />
+            Documents
           </Link>
 
           {hasAnyPermission(user, ['employees.view', 'employees.manage']) && (

@@ -20,15 +20,14 @@ export default function ReportsManager({ currentUser }) {
   const [err, setErr] = useState('');
   const [previewDoc, setPreviewDoc] = useState(null);
 
-  useEffect(() => {
-    if (canExportAny) {
-      api('/employees')
-        .then((list) => setEmployees(list))
-        .catch(() => {});
-    }
-  }, [canExportAny]);
+  function loadEmployees() {
+    if (!canExportAny) return;
+    api('/employees')
+      .then((list) => setEmployees(list))
+      .catch(() => {});
+  }
 
-  useEffect(() => {
+  function loadReport() {
     setLoading(true);
     setErr('');
     const qs = new URLSearchParams({ month });
@@ -39,6 +38,14 @@ export default function ReportsManager({ currentUser }) {
       .then((data) => setReport(data))
       .catch((e) => setErr(e.message))
       .finally(() => setLoading(false));
+  }
+
+  useEffect(() => {
+    loadEmployees();
+  }, [canExportAny]);
+
+  useEffect(() => {
+    loadReport();
   }, [month, selectedUserId, canExportAny, currentUser?.id]);
 
   function downloadServerFormat(format) {
@@ -119,7 +126,23 @@ export default function ReportsManager({ currentUser }) {
       {loading ? (
         <div className="card empty">Generating monthly report preview...</div>
       ) : !report ? (
-        <div className="card empty">No report data available.</div>
+        <div className="card empty">
+          <div style={{ marginBottom: err ? 12 : 0 }}>
+            {err ? 'Could not load monthly report right now.' : 'No report data available.'}
+          </div>
+          {err && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                if (canExportAny && !employees.length) loadEmployees();
+                loadReport();
+              }}
+            >
+              Retry
+            </button>
+          )}
+        </div>
       ) : (
         <>
           <div className="grid kpis">

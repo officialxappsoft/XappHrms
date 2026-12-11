@@ -167,6 +167,13 @@ export default function Dashboard({ currentUser }) {
 
       {loading && !data ? (
         <div className="card empty">Loading HealthxMart dashboard metrics...</div>
+      ) : !data ? (
+        <div className="card empty">
+          <div style={{ marginBottom: 12 }}>Could not load dashboard metrics.</div>
+          <button type="button" className="btn" onClick={loadDashboard}>
+            Retry
+          </button>
+        </div>
       ) : data ? (
         <>
           {/* Top KPI Row */}
